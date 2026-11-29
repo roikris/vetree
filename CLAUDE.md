@@ -505,6 +505,18 @@ excluded, crawlers (`bot_name`) excluded.
   `traffic_class` estimate (hosting network / bot fleet) by default — `LIKELY_HUMAN_OR` in `lib/analytics/readAll.ts`;
   "Include likely automated" shows them, labelled. Signed-in readers are never hidden. Rows are kept, never deleted.
   Tagging started at the #139 deploy (2026-10-17 ~18:18 UTC): older rows are untagged until migration 086
+- **Stale-browser fleet (analytics-004, Roi 2026-11-29):** a desktop Chrome / Firefox at major
+  ≤ 133 (`STALE_BROWSER_MAX_MAJOR`, `lib/analytics/staleBrowser.ts`; phones / tablets never judged) gets
+  `traffic_class = 'suspected_fleet'` live, unless its IP is a hosting range (`datacenter:<provider>` wins) —
+  `trafficClassFor()` in the page-view, event and search writers. Why: from 2026-11-23 a residential-proxy fleet on
+  2023 browsers (2026-11-28: 864 views, 855 IPs) passed both older checks; `Lightpanda` (headless) is now a crawler
+  (`bot_name = 'lightpanda'`). Migration 093 re-labelled page_views from 2026-11-18 (ids in
+  analytics_maintenance_log, reversible). **Accepted trade-off:** ~1% of signed-out Google arrivals (Sep 1 – Nov 27:
+  11 / 1,071 — Windows 7 Chrome 109, ChromeOS, Firefox ESR 115) are hidden by default; 0 of 314 signed-in views
+  matched, and signed-in readers are never hidden. The number is FIXED (Chrome releases every 2 weeks since 153):
+  **review by 2027-06-01** with a fresh false-positive test. Downstream: "Our visits from Google" (Google Search) and
+  returning signed-out visitors always apply `LIKELY_HUMAN_OR`; search snapshots go through `searchDemand()`;
+  page-view MAU snapshots still count `traffic_class` rows
 - Cohorts were 5–25 accounts on 2026-10-04: read percentages as direction, not trend
 - User Retention's "7/30-day retention" = users active in the window ÷ ALL registered users (not cohort retention);
   its windows include today, so they span 8 / 31 UTC dates

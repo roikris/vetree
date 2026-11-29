@@ -3,7 +3,7 @@ import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { getClientIP } from '@/lib/ratelimit'
 import { hashIP } from '@/lib/ipHash'
 import { detectBotName } from '@/lib/bot-detection'
-import { trafficClassForIP } from '@/lib/analytics/datacenter'
+import { trafficClassFor } from '@/lib/analytics/staleBrowser'
 import { EXCLUDED_USER_IDS } from '@/lib/analytics-excluded-ids'
 import { analyticsRecordingEnabled, isQATraffic } from '@/lib/analytics/recording'
 
@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
     // Tagged like page_views (/api/analytics/track), never dropped — readers leave them out (lib/analytics/searchFilters.ts).
     // The raw IP is only compared in memory for the hosting-network estimate; confirmed crawlers keep bot_name only.
     const botName = detectBotName(userAgent)
-    const trafficClass = botName ? null : trafficClassForIP(ip)
+    const trafficClass = botName ? null : trafficClassFor(ip, userAgent)
 
     // Insert search log — with the service role: the public key cannot insert into search_logs
     // (since migration 078, infra-002), so rows only arrive through this route's filters (QA, excluded users)
