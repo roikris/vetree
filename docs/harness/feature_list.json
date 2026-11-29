@@ -2320,6 +2320,38 @@
       "wip_sha": null,
       "expected_failures": [],
       "notes": "Roi 2026-11-25: \"yes\" to options 1 + 2 (traffic columns + chip flag)."
+    },
+    {
+      "id": "analytics-004",
+      "priority": 1,
+      "area": "analytics",
+      "type": "fix",
+      "title": "Bot surge 2026-11-28: a residential-proxy fleet on 2-year-old Chrome/Firefox + Lightpanda headless counted as people (864 views Nov 28-29)",
+      "user_visible_behavior": "Admin \u2192 Analytics leaves the stale-browser fleet and Lightpanda out of human traffic (signed-out only; 'Include likely automated' shows them); rows from 2026-11-18 re-labelled",
+      "status": "in_progress",
+      "verification": [
+        {
+          "step": "Read-only pull of production page_views since 2026-11-18: 726/864 surge views on Chrome/Firefox <=125; 0 of 370 signed-in views since Aug 1; 8 of 979 Google-referred signed-out views Oct 1-Nov 27; 58 Lightpanda/1.0",
+          "target": "production",
+          "db_reads": "prod",
+          "db_writes": "none",
+          "paid_calls": false
+        },
+        {
+          "step": "Lightpanda in detectBotName; stale-browser rule in the live traffic_class estimate (cutoff follows the release calendar); migration 093 re-labels rows from 2026-11-18 (labels only, never deletes); db push only on Roi's yes; unit tests; init.sh check; Codex tier 2 plan + code",
+          "target": "preview",
+          "db_reads": "prod",
+          "db_writes": "prod",
+          "paid_calls": false
+        }
+      ],
+      "evidence": [],
+      "branch": "fix/analytics-004-stale-browser-fleet",
+      "pr": null,
+      "head_sha": null,
+      "wip_sha": null,
+      "expected_failures": [],
+      "notes": "Roi 2026-11-29: \"we have another surge of bots that are mislabled\" \u2192 \"yes, open analytics-004\". Firewall challenge (Vercel dashboard) deferred until labelling is in."
     }
   ]
 }
