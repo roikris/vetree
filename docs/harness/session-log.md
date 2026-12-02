@@ -1218,3 +1218,24 @@ Newest at the bottom. The same entries (latest few) appear in primer.md → Rece
   and the cancelled run blocks the merge until re-run.
 - Next best step: Dec 1 — first trial day; check one trial row has pick_source. Roi: re-type the 2026-06-11 LinkedIn
   impressions (9,375).
+
+### Session 20261129-1423-claude-cebe · 2026-11-29 → 12-02 · Claude Code · analytics-004 (merged)
+- Goal: Roi — "we have another surge of bots that are mislabled"; then "yes, open analytics-004".
+- Completed: read-only pull — Nov 28–29 864 untagged signed-out views from 855 IPs: 726 desktop Chrome 118–120 /
+  Firefox 120–121 (residential-proxy fleet, no referrer), 58 Lightpanda. #167 → 1423afe: lib/analytics/staleBrowser.ts
+  (desktop Chrome/Firefox ≤ 133 → 'suspected_fleet', hosting range wins) in the page-view, event and search writers;
+  Lightpanda in detectBotName; migration 093 re-labelled rows 2026-11-18 → 12-02 06:46 UTC (lightpanda 110,
+  suspected_fleet 1,278; ids in analytics_maintenance_log); CLAUDE.md + supabase/CLAUDE.md.
+- Start state: main fa50ec5; branch fix/analytics-004-stale-browser-fleet.
+- Verification: 10 unit tests; init.sh check GREEN (one build flake re-run); 093 pushed on Roi's "push"; schema
+  snapshot unchanged; smoke green on 9c1c808; production /api/version = 1423afe 06:59 UTC, health 200s; 0 untagged
+  stale rows between the cutoff and the deploy.
+- Review: Codex · tier 2 · plan 2 rounds (r1: cutoff by release calendar → FIXED 133; ::int overflow → 1–4 digit
+  guard) · code 1 round (BLOCKING none; NB text-only SQL tests, CI replay covers the empty DB).
+- Commits / PR: #167 merged on Roi's "Merge when green".
+- Pending Roi approvals: optional Vercel Firewall challenge for Lightpanda / stale UAs.
+- Known risks / unresolved: ~1% of signed-out Google arrivals (legacy desktops) hidden by default — accepted; the
+  number is fixed, review by 2027-06-01. Live tagging not yet seen (no views after the deploy at 07:00 UTC).
+- Lesson: the fleet kept coming while the PR waited (73 / 879 estimated → 110 / 1,278 at push) — set a retro
+  migration's cutoff at push time, never at the investigation time.
+- Next best step: confirm live tagging after the next burst; check a December trial row has pick_source.

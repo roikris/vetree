@@ -2328,30 +2328,36 @@
       "type": "fix",
       "title": "Bot surge 2026-11-28: a residential-proxy fleet on 2-year-old Chrome/Firefox + Lightpanda headless counted as people (864 views Nov 28-29)",
       "user_visible_behavior": "Admin \u2192 Analytics leaves the stale-browser fleet and Lightpanda out of human traffic (signed-out only; 'Include likely automated' shows them); rows from 2026-11-18 re-labelled",
-      "status": "in_progress",
+      "status": "merged",
       "verification": [
         {
-          "step": "Read-only pull of production page_views since 2026-11-18: 726/864 surge views on Chrome/Firefox <=125; 0 of 370 signed-in views since Aug 1; 8 of 979 Google-referred signed-out views Oct 1-Nov 27; 58 Lightpanda/1.0",
+          "step": "Read-only pull of production page_views since 2026-11-18: 726/864 surge views on desktop Chrome/Firefox <=133; 0 of 314 signed-in views since Sep 1; 11 of 1,071 Google-referred signed-out views Sep 1-Nov 27 (accepted); 58 Lightpanda/1.0 on 11-28/29",
           "target": "production",
           "db_reads": "prod",
           "db_writes": "none",
           "paid_calls": false
         },
         {
-          "step": "Lightpanda in detectBotName; stale-browser rule in the live traffic_class estimate (cutoff follows the release calendar); migration 093 re-labels rows from 2026-11-18 (labels only, never deletes); db push only on Roi's yes; unit tests; init.sh check; Codex tier 2 plan + code",
+          "step": "Lightpanda in detectBotName; stale-browser rule (FIXED STALE_BROWSER_MAX_MAJOR = 133, desktop only, hosting range wins) in the page-view / event / search writers; migration 093 re-labels rows from 2026-11-18 (labels only, ids logged); db push only on Roi's yes; unit tests; init.sh check; Codex tier 2 plan + code",
           "target": "preview",
           "db_reads": "prod",
           "db_writes": "prod",
           "paid_calls": false
         }
       ],
-      "evidence": [],
+      "evidence": [
+        "Read-only pull 2026-11-29: Nov 28-29 864 untagged signed-out views from 855 IPs; 726 desktop Chrome 118-120 / Firefox 120-121 (AR/PK/BR/BD/CO/ZA/MX/IN, no referrer, distinct articles); 58 Lightpanda (73 since 11-23); rule <=133 hits 0/314 signed-in, 11/1,071 Google-referred signed-out",
+        "Codex tier 2: plan r1 2 BLOCKING (release-cadence cutoff -> FIXED 133; ::int overflow -> 1-4 digit guard in JS + SQL), plan r2 BLOCKING none; code r1 BLOCKING none (NB: SQL tests are text-only; CI replay applies 093 on an empty DB)",
+        "Migration 093 pushed 2026-12-02 ~06:47 UTC on Roi's 'push', cutoff 06:46 UTC (CLI 2.117.0): lightpanda 110, suspected_fleet 1,278 (ids in analytics_maintenance_log); schema snapshot unchanged; 10 unit tests pass; init.sh check GREEN (first run: build flake)",
+        "PR #167 smoke green on 9c1c808; merged as 1423afe 06:58 UTC on Roi's 'Merge when green'; /api/version = 1423afe at 06:59 UTC; /, /api/version, /api/stats/public, /sitemap.xml 200",
+        "Gap cutoff -> deploy (06:46-06:59 UTC): 1 view, 0 untagged stale rows. No views after the deploy yet at 07:00 UTC -> live tagging still to confirm"
+      ],
       "branch": "fix/analytics-004-stale-browser-fleet",
-      "pr": null,
-      "head_sha": null,
+      "pr": 167,
+      "head_sha": "1423afe",
       "wip_sha": null,
       "expected_failures": [],
-      "notes": "Roi 2026-11-29: \"we have another surge of bots that are mislabled\" \u2192 \"yes, open analytics-004\". Firewall challenge (Vercel dashboard) deferred until labelling is in."
+      "notes": "Roi 2026-11-29: \"we have another surge of bots that are mislabled\" \u2192 \"yes, open analytics-004\". Firewall challenge (Vercel dashboard) deferred until labelling is in. Review STALE_BROWSER_MAX_MAJOR (133) by 2027-06-01 with a fresh false-positive test. Left: confirm live tagging after the next fleet burst (~23:00-02:00 UTC); optional Vercel Firewall challenge for Lightpanda / stale UAs (Roi's dashboard)."
     }
   ]
 }
