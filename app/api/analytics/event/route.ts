@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { getClientIP } from '@/lib/ratelimit'
 import { hashIP } from '@/lib/ipHash'
-import { trafficClassForIP } from '@/lib/analytics/datacenter'
+import { trafficClassFor } from '@/lib/analytics/staleBrowser'
 import { detectBotName } from '@/lib/bot-detection'
 import { analyticsRecordingEnabled, isQATraffic } from '@/lib/analytics/recording'
 
@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
       // Crawlers are recorded but tagged; every reader filters bot_name IS NULL
       bot_name: botName,
       // Hosting-network estimate (analytics-001) — not a bot verdict; readers show it apart, never drop it
-      traffic_class: botName ? null : trafficClassForIP(ip),
+      traffic_class: botName ? null : trafficClassFor(ip, userAgent),
       detail: mergedDetail,
     })
     if (error) {

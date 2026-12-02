@@ -4,7 +4,7 @@ import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { ratelimitLoose, getClientIP, rateLimitIP } from '@/lib/ratelimit'
 import { hashIP } from '@/lib/ipHash'
 import { detectBotName } from '@/lib/bot-detection'
-import { trafficClassForIP } from '@/lib/analytics/datacenter'
+import { trafficClassFor } from '@/lib/analytics/staleBrowser'
 import { analyticsRecordingEnabled, isQATraffic, isSynthesisEvent } from '@/lib/analytics/recording'
 
 export const runtime = 'nodejs'
@@ -118,8 +118,8 @@ export async function POST(request: NextRequest) {
     // The raw IP is used only here, in memory: hashed for ip_hash, looked up for traffic_class. Never stored.
     const ip = getClientIP(request)
     const ipHash = hashIP(ip)
-    // Confirmed crawlers keep bot_name only; the hosting-network estimate applies to everything else.
-    const trafficClass = botName ? null : trafficClassForIP(ip)
+    // Confirmed crawlers keep bot_name only; the estimate (hosting network, else a stale desktop browser) applies to the rest.
+    const trafficClass = botName ? null : trafficClassFor(ip, userAgent)
 
     // Check Vercel's built-in headers first (most reliable)
     const secChUaMobile = request.headers.get('sec-ch-ua-mobile')

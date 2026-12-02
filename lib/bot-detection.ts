@@ -14,6 +14,7 @@ const BOT_PATTERNS: [RegExp, string][] = [
   [/ClaudeBot|anthropic-ai/i, 'claudebot'],
   [/PerplexityBot|Perplexity-User/i, 'perplexitybot'],
   [/HeadlessChrome/i, 'headless'],
+  [/Lightpanda/i, 'lightpanda'],   // headless browser (analytics-004, first seen 2026-11-23)
   [/bot|crawler|spider/i, 'other-bot'],
 ]
 
