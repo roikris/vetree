@@ -2366,7 +2366,7 @@
       "type": "fix",
       "title": "Upstash advisories 2026-11-30: @upstash/ratelimit 2.0.8 < 2.2.2 (GHSA-68ff-r5pp-v2p3), @upstash/redis 1.36.3 < 1.41.1 (GHSA-47w4-pcfr-c689, GHSA-4mjg-j935-75w4)",
       "user_visible_behavior": "none \u2014 rate limits and synthesis budget/vote behave as before on patched Upstash SDKs",
-      "status": "in_progress",
+      "status": "passing",
       "verification": [
         {
           "step": "Dependency-only: @upstash/ratelimit 2.2.4 + @upstash/redis 1.41.1 (no new transitive packages); lockfile diff = those 2 entries; init.sh check GREEN; telemetry added in ratelimit 2.1.0 reviewed",
@@ -2391,14 +2391,15 @@
         }
       ],
       "evidence": [
-        "Read-only audit 2026-12-02: checkout 9c1c808, main 1423afe, production 1423afe (/api/version + vercel inspect) all resolve ratelimit 2.0.8 / redis 1.36.3; no open PR touches package files; npm audit does not list the 3 GHSAs yet. Not exploitable as used: slidingWindow only, no resetUsedTokens / tokenBucket / dynamicLimits / enableProtection, identifiers are hashes / UUIDs with fixed prefixes, Redis uses set/incr/expire/del only (no subscribe, hgetall, xrange, search)"
+        "Read-only audit 2026-12-02: checkout 9c1c808, main 1423afe, production 1423afe (/api/version + vercel inspect) all resolve ratelimit 2.0.8 / redis 1.36.3; no open PR touches package files; npm audit does not list the 3 GHSAs yet. Not exploitable as used: slidingWindow only, no resetUsedTokens / tokenBucket / dynamicLimits / enableProtection, identifiers are hashes / UUIDs with fixed prefixes, Redis uses set/incr/expire/del only (no subscribe, hgetall, xrange, search)",
+        "PR #168 head 4c37291: lockfile diff = 2 entries, integrity = registry; init.sh check tsc/lint ratchet/unit/ACL/RLS/schema PASS, build PASS on re-run (first run: Next.js 'SecurityFatalError' nudge about next 16.4.3, also on main; Vercel preview built fine); Codex tier 2 r1 66k BLOCKING: none, NON-BLOCKING: none; PR suite smoke + replay old/new green. Preview has no Upstash env (Production only) -> new SDKs are exercised against Redis only after merge"
       ],
       "branch": "chore/sec-003-upstash-sdk",
-      "pr": null,
-      "head_sha": null,
+      "pr": 168,
+      "head_sha": "4c37291",
       "wip_sha": null,
       "expected_failures": [],
-      "notes": "Roi 2026-12-02: audit request \u2192 \"Do it\". Claimed by 20261202-1117-claude-ca2e. No DB change, no token rotation."
+      "notes": "Roi 2026-12-02: audit request \u2192 \"Do it\". Claimed by 20261202-1117-claude-ca2e. No DB change, no token rotation. \u00b7 Follow-ups: next 16.4.3 -> 16.4.6 (7 moderate GHSAs <= 16.4.4); npm audit cross-spawn critical + ws high (unreviewed)."
     }
   ]
 }
