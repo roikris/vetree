@@ -2401,6 +2401,47 @@
       "wip_sha": null,
       "expected_failures": [],
       "notes": "Roi 2026-12-02: audit request \u2192 \"Do it\". Claimed by 20261202-1117-claude-ca2e. No DB change, no token rotation. \u00b7 Follow-ups: next 16.4.3 -> 16.4.6 (7 moderate GHSAs <= 16.4.4); npm audit cross-spawn critical + ws high (unreviewed). \u00b7 #168 merged 840bb18, verified in production. CLOSED."
+    },
+    {
+      "id": "sec-004",
+      "priority": 1,
+      "area": "security",
+      "type": "fix",
+      "title": "next 16.4.3 -> 16.4.6 (7 moderate GHSAs fixed in 16.4.5) + ws 8.21.0 -> 8.23.x (GHSA-37g9-w4hg-h9qr high) + cross-spawn 7.0.6 -> 7.1.x (GHSA-ghv9-86vm-4v8m critical, Windows-only)",
+      "user_visible_behavior": "none - site unchanged on patched Next.js; the weekly security scan stops reporting these",
+      "status": "in_progress",
+      "verification": [
+        {
+          "step": "next ^16.4.6, ws ^8.23.1, cross-spawn lockfile-only 7.1.x; eslint-config-next unchanged (16.3.8, separate follow-up); npm audit: none of the 9 GHSAs; init.sh check GREEN",
+          "target": "local",
+          "db_reads": "none",
+          "db_writes": "none",
+          "paid_calls": false
+        },
+        {
+          "step": "Review: Codex tier 2 (security) -> BLOCKING: none; draft PR, ready once; PR suite + replay green",
+          "target": "preview",
+          "db_reads": "none",
+          "db_writes": "none",
+          "paid_calls": false
+        },
+        {
+          "step": "After merge (Roi's word): /api/version = merge sha, post-deploy health check, sitemap + /link-preview + /api/search/batch 200",
+          "target": "production",
+          "db_reads": "none",
+          "db_writes": "none",
+          "paid_calls": false
+        }
+      ],
+      "evidence": [
+        "Exposure 2026-12-02 (static): no 'use cache', Cache Components, Edge runtime, next/image, images config or self-hosting -> the 7 Next GHSAs are not reachable as used (unstable_cache alone is not the vulnerable path; /_next/image default endpoint stays live). ws: direct dep, used only by GitHub Actions scripts as the supabase-js realtime transport (peer = Supabase). cross-spawn: via eslint only, Windows-only bug. No streaming route handlers (16.4.6 auto-compression change)."
+      ],
+      "branch": "chore/sec-004-next-16-4-6",
+      "pr": null,
+      "head_sha": null,
+      "wip_sha": null,
+      "expected_failures": [],
+      "notes": "Roi 2026-12-02: \"yes\" to sec-004 after sec-003. Claimed by 20261202-1407-claude-01ab."
     }
   ]
 }
