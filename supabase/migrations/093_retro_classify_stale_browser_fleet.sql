@@ -40,7 +40,7 @@ BEGIN
   FROM public.page_views
   WHERE traffic_class IS NULL AND bot_name IS NULL AND user_id IS NULL
     AND created_at >= timestamptz '2026-11-18T00:00:00Z'
-    AND created_at < timestamptz '2026-11-29T23:59:00Z'
+    AND created_at < timestamptz '2026-12-02T06:46:00Z'
     AND user_agent !~* '(Mobile|Android|iPhone|iPad)'
     AND CASE WHEN user_agent ~ '(Chrome|Firefox)/[0-9]{1,4}([^0-9]|$)'
              THEN substring(user_agent from '(?:Chrome|Firefox)/([0-9]{1,4})(?:[^0-9]|$)')::int
