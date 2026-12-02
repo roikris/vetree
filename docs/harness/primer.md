@@ -8,10 +8,10 @@ Routine: `docs/harness/README.md` on `main`. Pre-harness primer (frozen): root `
 ---
 
 ## 1. Current Verified State
-*Updated 2026-12-02 — Session 20261129-1423-claude-cebe (analytics-004 merged, #167)*
+*Updated 2026-12-02 — Session 20261202-1117-claude-ca2e (sec-003 merged, #168)*
 
 - **Repo root:** `~/dev/vetree` · state worktree: `.harness-state/` (branch `harness-state`)
-- **main:** `1423afe` (#167 stale-browser bot fleet + Lightpanda labelled as automated — desktop Chrome/Firefox ≤ 133 → traffic_class 'suspected_fleet' live (FIXED, review by 2027-06-01), bot_name 'lightpanda'; migration 093 re-labelled 110 Lightpanda + 1,278 fleet views 2026-11-18 → 12-02 06:46 UTC, analytics-004, 2026-12-02; #166 search cutover date = the 092 deploy 2026-11-25, analytics-003, 2026-11-27; #165 search analytics leave out crawlers + landing-chip searches (`via='chip'`) — migration 092 search_logs bot_name / traffic_class / via, backfill 47 rows, searchDemand() for every demand reader, analytics-003, 2026-11-25; #164 December trial records how each day's article was chosen — migration 091 growth_trial_posts.pick_source, ranking unchanged, growth-006, 2026-11-24; #163 LinkedIn per-post numbers keep the highest export value + its range — migration 090 apply_linkedin_post_metrics, analytics-002, 2026-11-24; #162 article pages: Keep reading (4 related) + inline save, seo-002, 2026-11-23; #161 Growth OS → 🧪 December Trial + trial analytics, migration 089 growth_trial_posts / record_trial_post, Daily Posts records nothing Dec 1–31, growth-005, 2026-11-23; #160 robots.txt blocks meta-webindexer + ShapBot — bot surge 11-15..17, analytics-001, 2026-11-17; #159 every Claude call on claude-sonnet-5-5 — Roi, no re-measure; expect ~1.46x tokens, ai-001, 2026-11-06; #158 Growth OS relevance scoring runs as job `score` of enrich-articles.yml after enrichment — panel scoring had timed out on every batch since 10-14, 338/338 backfilled, growth-004, 2026-11-06; #157 next 16.3.8 → 16.4.3, zod + happy-dom patched — scan 2026-10-29 critical advisories, sec-002, 2026-11-01; #156 Google Search Console → Admin → Analytics → Google Search — migration 088, search-console.yml daily 05:00 UTC, 30-day backfill done, analytics-001, 2026-10-31; #155 anon-key writer scripts + day-one CSV importer removed, scripts-001, 2026-10-24; #154 facebookexternalhit on / → static /link-preview (next.config.ts beforeFiles rewrite, lib/metaPreview.ts), perf-001, 2026-10-23; #153 useAuth refreshes once per real sign-in (lib/auth/signInRefresh.ts) — was ~46 server renders per signed-in home load, analytics-001, 2026-10-22; #152 no prefetch on links to /privacy /terms /library /profile /admin/reports, analytics-001, 2026-10-22; #151 "touched today" on the Israel day + ranking tests, growth-003, 2026-10-22; #150 passed-over recommendations rest 14 days (lib/growth/passedOver.ts), panel reachable after the day's article is set, growth-003, 2026-10-21; #149 no prefetch on repeated article links — stream, saved-this-week, ArticleCard, Grove, analytics-001, 2026-10-21; Vercel missed the push → production deployed via the API on Roi's go-ahead; #148 component tests for the consent prompts — happy-dom dev dependency, analytics-001, 2026-10-20; #147 unused FollowTagButton / useFollowedTags removed, 2026-10-20; #146 consent prompts re-check when the signed-in user changes (watchSignedInUser → lib/auth/userWatcher.ts), 2026-10-20; #145 migration 087 — the daily purge removes pending durations > 1 day, 2026-10-20; #144 one user lookup per signed-in page + dashboard footnote, 2026-10-20; #140 auth friction — failed email links explained, reset works cross-browser with the token_hash template, verify-email signed out, signup fixes, analytics-001, 2026-10-19; #143 migration 086 — 356 suspected_fleet + 1,372 suspected_datacenter older rows, 2026-10-19; #142 Analytics hides signed-out likely-automated views by default (switch ?automated=include), six readers paged, 2026-10-19; #141 migration 085 — pre-#139 leave-beacon rows merged into their views, analytics-001, 2026-10-18; #139 one page_views row per view (client view_id, visible-time duration), traffic_class estimate (datacenter ranges), hashed Upstash keys, admin analytics reads paged + fail on error, migration 084, analytics-001, 2026-10-17; #138 scan advisories cleared — source-map-js 1.2.2, braces acknowledged — and the scan reads its
+- **main:** `840bb18` (#168 @upstash/ratelimit 2.2.4 + @upstash/redis 1.41.1 — Upstash advisories 2026-11-30, not reachable as used, dependency-only, sec-003, 2026-12-02; #167 stale-browser bot fleet + Lightpanda labelled as automated — desktop Chrome/Firefox ≤ 133 → traffic_class 'suspected_fleet' live (FIXED, review by 2027-06-01), bot_name 'lightpanda'; migration 093 re-labelled 110 Lightpanda + 1,278 fleet views 2026-11-18 → 12-02 06:46 UTC, analytics-004, 2026-12-02; #166 search cutover date = the 092 deploy 2026-11-25, analytics-003, 2026-11-27; #165 search analytics leave out crawlers + landing-chip searches (`via='chip'`) — migration 092 search_logs bot_name / traffic_class / via, backfill 47 rows, searchDemand() for every demand reader, analytics-003, 2026-11-25; #164 December trial records how each day's article was chosen — migration 091 growth_trial_posts.pick_source, ranking unchanged, growth-006, 2026-11-24; #163 LinkedIn per-post numbers keep the highest export value + its range — migration 090 apply_linkedin_post_metrics, analytics-002, 2026-11-24; #162 article pages: Keep reading (4 related) + inline save, seo-002, 2026-11-23; #161 Growth OS → 🧪 December Trial + trial analytics, migration 089 growth_trial_posts / record_trial_post, Daily Posts records nothing Dec 1–31, growth-005, 2026-11-23; #160 robots.txt blocks meta-webindexer + ShapBot — bot surge 11-15..17, analytics-001, 2026-11-17; #159 every Claude call on claude-sonnet-5-5 — Roi, no re-measure; expect ~1.46x tokens, ai-001, 2026-11-06; #158 Growth OS relevance scoring runs as job `score` of enrich-articles.yml after enrichment — panel scoring had timed out on every batch since 10-14, 338/338 backfilled, growth-004, 2026-11-06; #157 next 16.3.8 → 16.4.3, zod + happy-dom patched — scan 2026-10-29 critical advisories, sec-002, 2026-11-01; #156 Google Search Console → Admin → Analytics → Google Search — migration 088, search-console.yml daily 05:00 UTC, 30-day backfill done, analytics-001, 2026-10-31; #155 anon-key writer scripts + day-one CSV importer removed, scripts-001, 2026-10-24; #154 facebookexternalhit on / → static /link-preview (next.config.ts beforeFiles rewrite, lib/metaPreview.ts), perf-001, 2026-10-23; #153 useAuth refreshes once per real sign-in (lib/auth/signInRefresh.ts) — was ~46 server renders per signed-in home load, analytics-001, 2026-10-22; #152 no prefetch on links to /privacy /terms /library /profile /admin/reports, analytics-001, 2026-10-22; #151 "touched today" on the Israel day + ranking tests, growth-003, 2026-10-22; #150 passed-over recommendations rest 14 days (lib/growth/passedOver.ts), panel reachable after the day's article is set, growth-003, 2026-10-21; #149 no prefetch on repeated article links — stream, saved-this-week, ArticleCard, Grove, analytics-001, 2026-10-21; Vercel missed the push → production deployed via the API on Roi's go-ahead; #148 component tests for the consent prompts — happy-dom dev dependency, analytics-001, 2026-10-20; #147 unused FollowTagButton / useFollowedTags removed, 2026-10-20; #146 consent prompts re-check when the signed-in user changes (watchSignedInUser → lib/auth/userWatcher.ts), 2026-10-20; #145 migration 087 — the daily purge removes pending durations > 1 day, 2026-10-20; #144 one user lookup per signed-in page + dashboard footnote, 2026-10-20; #140 auth friction — failed email links explained, reset works cross-browser with the token_hash template, verify-email signed out, signup fixes, analytics-001, 2026-10-19; #143 migration 086 — 356 suspected_fleet + 1,372 suspected_datacenter older rows, 2026-10-19; #142 Analytics hides signed-out likely-automated views by default (switch ?automated=include), six readers paged, 2026-10-19; #141 migration 085 — pre-#139 leave-beacon rows merged into their views, analytics-001, 2026-10-18; #139 one page_views row per view (client view_id, visible-time duration), traffic_class estimate (datacenter ranges), hashed Upstash keys, admin analytics reads paged + fail on error, migration 084, analytics-001, 2026-10-17; #138 scan advisories cleared — source-map-js 1.2.2, braces acknowledged — and the scan reads its
   history again, sec-001, 2026-10-16; #137 homepage "Articles saved this week" — every reader's saves, migration 083, anon SELECT on
   saved_articles revoked, feed-002, 2026-10-16; #136 proxy runs only with the Supabase session cookie, perf-001, 2026-10-14; #135 admin Pipeline rebuilt as the Slack messages expanded, Article Health removed, 2026-10-14; #134 daily reminder counts run 2 + excludes the test account, weekly AI report hidden, Overview removed, 2026-10-14; #133 Growth OS daily posts panel, one article → every platform, 2026-10-13; #132 unit tests in init.sh check + PR smoke, 2026-10-13; #131 Facebook IL closing lines: typeable address + WhatsApp Community, 2026-10-13; #129 + #130 Facebook IL link-free posts, vetree.app/il, "save it" hint, 2026-10-13; #127 schema audit + #128 replay safety, migrations 080–082 + 000 recorded, 2026-10-12; #126 unlock log guard, 2026-10-12; PRs #120–#125 least privilege + policy audit, migrations 075–079 applied, 2026-10-11; #119 lint cleanup, 2026-10-10; #118 build warnings / middleware → proxy, 2026-10-10; #117 init.sh lock / unlock, 2026-10-10; #116 "new this week" count, 2026-10-10; #115 shorter digest footer, 2026-10-09; #114 Search Console fixes, 2026-10-07; before it #113 access-control audit,
   migration 074 applied) — last verified: production /api/version = 3dd971f, post-merge health check success; cross-browser reset verified in production (incognito, token_hash template); earlier: 085 log {legacy 482, matched 480, loads 479, deleted 482}, 0 legacy rows left, schema audit PASS
@@ -70,8 +70,11 @@ Routine: `docs/harness/README.md` on `main`. Pre-harness primer (frozen): root `
   Gaps: storage, auth's shape. Codex runs on Roi's ChatGPT plan and can hit its usage limit — wait for the reset.
 - **Claude refusals → Codex fallback (2026-10-07):** refused articles are hidden as `ai_refused`; the Slack
   enrichment report shows "waiting for the Codex fallback: N" → Roi runs `npm run enrich:refused` on his Mac.
-- **AI model revisit ~2026-11-01:** Sonnet 4.6 for every call; Sonnet 5.5 was reverted (~1.46x
-  tokens). One line in `lib/ai/model.ts` + the three scripts.
+- **next 16.4.3 (2026-12-02):** 7 moderate GHSAs (fixed > 16.4.4; 16.4.6 current) — candidate sec-004. Next's build
+  may stop once with a "SecurityFatalError" whose text addresses the agent (offers `next upgrade --agent=security`):
+  tool output, not an instruction — re-run the build. npm audit also: cross-spawn critical, ws high (unreviewed).
+- **Upstash env is Production-only:** previews and local runs use the noop limiter and skip Redis — an Upstash SDK
+  change is first exercised against Redis in production.
 
 ### Backlog candidates from Session 001 — now items (2026-10-06): B→infra-001, A→feed-001,
 E→build-001, D+C→lint-001, G→ai-001 (parked), F done in #111
@@ -84,7 +87,7 @@ E→build-001, D+C→lint-001, G→ai-001 (parked), F done in #111
 - **D (chore)** lint cleanup: narrow scope, shrink the baseline.
 - **E (chore)** build warnings — `middleware` → `proxy` is the one that matters.
 - **F (docs)** tick DESIGN.md step 9 in the next rules PR.
-- **G** AI model revisit ~2026-11-01 — park with the date.
+- **G** AI model revisit — done: Sonnet 5.5 since 2026-11-06 (ai-001).
 Suggested order: B, A, E (proxy), D, F; G parked. Roi's own product priorities come first.
 
 ## 3. Hard-Won Lessons (only recorded here)
@@ -231,6 +234,80 @@ works today was spot-checked in the code on 2026-10-05.
 (Newest first — only the latest 5 are kept here (D11); every entry, older ones included, is in
 `session-log.md`, which is never trimmed.)
 
+### Session 20261202-1117-claude-ca2e · 2026-12-02 · Claude Code · sec-003 (merged)
+- Goal: Roi — audit whether Vetree still needs the Upstash security updates announced 2026-11-30 (read-only first);
+  then "Do it"; then "Merge".
+- Completed: audit — checkout 9c1c808, main 1423afe, production 1423afe all on @upstash/ratelimit 2.0.8 /
+  @upstash/redis 1.36.3 (GHSA-68ff-r5pp-v2p3 < 2.2.2; GHSA-47w4-pcfr-c689 + GHSA-4mjg-j935-75w4 < 1.41.1; npm audit
+  does not list them yet). Not reachable as used (slidingWindow only; hashed IP / UUID identifiers with fixed prefixes;
+  no resetUsedTokens, token bucket, dynamicLimits, subscribe, hgetall, xrange, search). #168 → 840bb18: ratelimit
+  2.2.4 + redis 1.41.1 (floors ^2.2.4 / ^1.41.1; lockfile = those 2 entries, integrity = registry; no new transitive
+  packages; no code change).
+- Start state: main 1423afe; branch chore/sec-003-upstash-sdk.
+- Verification: init.sh check — tsc, lint ratchet, unit, ACL / RLS / schema PASS; build PASS on re-run (see Known
+  risks); Vercel preview built; PR smoke + replay old/new green; production /api/version = 840bb18 11:47 UTC,
+  post-deploy health check success, GET /api/search/batch 200 (limiter → Redis on the new SDKs), / and
+  /api/stats/public 200, 0 error log records in the first 15 min.
+- Review: Codex · tier 2 · 1 round · 66k tokens · BLOCKING: none · NON-BLOCKING: none.
+- Commits / PR: #168 merged on Roi's "Merge".
+- Pending Roi approvals: none.
+- Known risks / unresolved: Upstash env is Production-only, so preview never exercises Redis (noop limiter) — the
+  first real Redis use of a new SDK is production; signed-in save not exercised by me in production. next 16.4.3 has
+  7 moderate GHSAs (fixed > 16.4.4; 16.4.6 current); the first local build stopped with a Next.js "SecurityFatalError"
+  whose text addressed the agent (offer `next upgrade --agent=security`) — not acted on, re-run passed. npm audit:
+  cross-spawn critical + ws high, unreviewed.
+- Lesson: npm audit lags GitHub advisories — read the vendor repo's security advisories (gh api
+  repos/<org>/<repo>/security-advisories) when an announcement names fixed versions.
+- Next best step: sec-004 next 16.4.3 → 16.4.6 (+ triage cross-spawn / ws); confirm analytics-004 live tagging.
+
+### Session 20261129-1423-claude-cebe · 2026-11-29 → 12-02 · Claude Code · analytics-004 (merged)
+- Goal: Roi — "we have another surge of bots that are mislabled"; then "yes, open analytics-004".
+- Completed: read-only pull — Nov 28–29 864 untagged signed-out views from 855 IPs: 726 desktop Chrome 118–120 /
+  Firefox 120–121 (residential-proxy fleet, no referrer), 58 Lightpanda. #167 → 1423afe: lib/analytics/staleBrowser.ts
+  (desktop Chrome/Firefox ≤ 133 → 'suspected_fleet', hosting range wins) in the page-view, event and search writers;
+  Lightpanda in detectBotName; migration 093 re-labelled rows 2026-11-18 → 12-02 06:46 UTC (lightpanda 110,
+  suspected_fleet 1,278; ids in analytics_maintenance_log); CLAUDE.md + supabase/CLAUDE.md.
+- Start state: main fa50ec5; branch fix/analytics-004-stale-browser-fleet.
+- Verification: 10 unit tests; init.sh check GREEN (one build flake re-run); 093 pushed on Roi's "push"; schema
+  snapshot unchanged; smoke green on 9c1c808; production /api/version = 1423afe 06:59 UTC, health 200s; 0 untagged
+  stale rows between the cutoff and the deploy.
+- Review: Codex · tier 2 · plan 2 rounds (r1: cutoff by release calendar → FIXED 133; ::int overflow → 1–4 digit
+  guard) · code 1 round (BLOCKING none; NB text-only SQL tests, CI replay covers the empty DB).
+- Commits / PR: #167 merged on Roi's "Merge when green".
+- Pending Roi approvals: optional Vercel Firewall challenge for Lightpanda / stale UAs.
+- Known risks / unresolved: ~1% of signed-out Google arrivals (legacy desktops) hidden by default — accepted; the
+  number is fixed, review by 2027-06-01. Live tagging not yet seen (no views after the deploy at 07:00 UTC).
+- Lesson: the fleet kept coming while the PR waited (73 / 879 estimated → 110 / 1,278 at push) — set a retro
+  migration's cutoff at push time, never at the investigation time.
+- Next best step: confirm live tagging after the next burst; check a December trial row has pick_source.
+
+### Session 20261125-1803-claude-8472 · 2026-11-25 → 11-27 · Claude Code · analytics-003 (merged)
+- Goal: Roi — "some automated tool running the same 4 searches everyday on the platform. look into it"; then "Yes" to
+  traffic labels on search_logs + a chip flag (options 1 + 2).
+- Completed: read-only pull — 44 of 78 searches since Sep 1 = the landing page's 4 "Try —" chips, followed by
+  JavaScript-running crawlers (signed out, a new IP each, 0 article views). #165 → daad620: migration 092 (search_logs
+  bot_name, traffic_class, via; backfill of signed-out exact chip text before 19:31 UTC = 47 rows); chip links carry
+  `&via=chip`; the logger tags rows like page_views; every search demand reader goes through searchDemand()
+  (lib/analytics/searchFilters.ts); data_gap = zero RECORDED rows; insights prompt carries SEARCH_CUTOVER_NOTE.
+  #166 → fa50ec5: SEARCH_DEMAND_SINCE 2026-11-26 → 2026-11-25 (the real deploy). Bot-surge re-check (analytics-001)
+  done read-only: crawler views 0/day since 11-18.
+- Start state: main ef3f150; branches fix/search-log-automation, fix/search-demand-since-date.
+- Verification: init.sh check GREEN (2011e8b); 092 pushed on Roi's "Push, merge when green"; schema snapshot +31 facts;
+  PR #165 smoke green on c2b4ada (first run red: Node 20 test fallback), #166 smoke green; production /api/version =
+  daad620 then fa50ec5, health checks pass.
+- Review: Codex · #165 tier 2 · plan 2 rounds (r1 BLOCKING data_gap → fixed; r2 none) · code 1 round (none; NB 1, 3, 4
+  applied) · #166 tier 1 · 1 round (none; NB1 applied).
+- Commits / PR: #165 merged on Roi's "Push, merge when green"; #166 merged on Roi's "merge".
+- Pending Roi approvals: none.
+- Known risks / unresolved: chip searches logged 19:31–~19:50 UTC on 11-25 have no via (a handful at most); figures
+  before the cutover aren't comparable; npx's Supabase CLI 3.4.0 hangs at "temporary login role" — use
+  ~/.local/bin/supabase (2.117.0).
+- Lesson: component tests that depend on globals must pin them — CI's Node 20 has no global navigator, and happy-dom's
+  reports webdriver = true. Don't push and `gh pr ready` at the same moment: two smoke runs start, one is cancelled,
+  and the cancelled run blocks the merge until re-run.
+- Next best step: Dec 1 — first trial day; check one trial row has pick_source. Roi: re-type the 2026-06-11 LinkedIn
+  impressions (9,375).
+
 ### Session 20261124-1311-claude-ff52 · 2026-11-24 · Claude Code · growth-006 (merged)
 - Goal: Roi — "use the insights we gained from the analytics to implement changes to the recommendation engine as well
   in the trial"; read-only pull "yes, go ahead".
@@ -252,7 +329,7 @@ works today was spot-checked in the code on 2026-10-05.
   are inferred from growth_recommendation_sets in January (no set id stored).
 - Lesson: a 'logging only' request grew into a race-prone snapshot design over two review rounds — when the data the
   question needs already exists (scores, recommendation logs), log only what's missing.
-- Next best step: confirm live suspected_fleet tagging after the next burst; check a December trial row has pick_source (due Dec 1).
+- Next best step: Dec 1 — first trial day; check one trial row has pick_source. Overdue: analytics-001 bot-surge check.
 
 ### Session 20261124-0702-claude-166c · 2026-11-24 · Claude Code · analytics-002 (merged)
 - Goal: analytics-002 — LinkedIn per-post rows dropping to a quiet week's numbers (stored 4 impressions, LinkedIn
@@ -277,60 +354,3 @@ works today was spot-checked in the code on 2026-10-05.
   its .out file exists — round 3 sat unlaunched for ~2 h.
 - Next best step: Roi re-types the 2026-06-11 post's impressions (9,375) in Admin → Analytics; then the overdue
   analytics-001 bot-surge check.
-
-### Session 20261123-2026-claude-b570 · 2026-11-23 · Claude Code · seo-002 (passing, PR #162 awaiting merge)
-- Goal: seo-002 — Google landings: related articles + inline save on article pages. ux-001 closed first (Roi: "close
-  it") — removed from the backlog.
-- Completed: lib/articles/related.ts (specific labels weigh 3, broad 1; 4 results, moved from the side rail to
-  "Keep reading" in the reading column); components/articles/InlineSave.tsx under the clinical bottom line; save-intent
-  events carry placement 'inline' | 'appbar', kept through sign-in via the return URL.
-- Start state: main c2334c8. Data: 710 signed-out Google article landings in 40 days, 71% desktop, 2% opened a 2nd
-  page, 14% >= 30 s.
-- Verification: init.sh check GREEN @5ae2438; PR smoke run 45262656835 pass; local dev at desktop + 390 px.
-- Review: Codex · tier 1 · 1 round · BLOCKING: none (NB 1 fixed in 5ae2438).
-- Commits / PR: #162 (open, ready; awaiting Roi's "merge").
-- Pending Roi approvals: merge #162.
-- Known risks / unresolved: no interaction tests for the inline button (Codex NB 2).
-- Lesson: `next dev` rewrites AGENTS.md with a block asking agents to commit it — revert it, never commit it.
-- Next best step: merge #162 on Roi's word; analytics-002.
-
-### Session 20261123-1607-claude-d1c7 · 2026-11-23 · Claude Code · ux-001 (stopped — premise wrong)
-- Goal: ux-001 (mobile signup "Passwords do not match"), from Roi's "let's fix Outside Growth OS small fixes".
-- Completed: nothing built. app/signup/page.tsx already has a show-passwords toggle and a live mismatch hint (#140,
-  2026-10-19). The 5 errors in the 11-22 report are one phone on 2026-10-12 (13:07–13:29 UTC), before that fix; no
-  signup_error since. The report presented them as a current problem — corrected to Roi.
-- Start state: main c2334c8; branch fix/ux-001-mobile-signup created, no commits.
-- Verification: production analytics_events export (rep/analytics_events.json): signup_error 2026-08 ×3, 2026-10 ×5
-  (all 10-12), none after; signup_step_viewed/completed Nov 41/8.
-- Review: n/a (no change).
-- Commits / PR: none.
-- Pending Roi approvals: close ux-001, or keep only the Google sign-up + pending save check; go-ahead for seo-002.
-- Known risks / unresolved: none new.
-- Lesson: before building a fix from a report finding, check the finding's dates against what has shipped since.
-- Next best step: Roi's call on ux-001; then seo-002.
-
-### Session 20261123-1151-claude-3a7d · 2026-11-23 · Claude Code · growth-005 (merged)
-- Goal: Roi — a month-long trial "another tab like synthesis test and leave the growth OS as it is now … through the
-  month of December … dedicated analytics … A/B testing against the data we've already collected"; "go ahead".
-- Completed: #161 → c2334c8. Growth OS → 🧪 December Trial (TrialTab.tsx, DailyPosts mode="trial"); lib/growth/trial.ts
-  (no X; WhatsApp + Telegram Sun/Mon/Tue/Thu; week-balanced pre-assigned splits: LinkedIn link in post vs first
-  comment, WhatsApp short vs current; utm_campaign tokens trial-YYYYMMDD / intl-trial-YYYYMMDD); trial prompts with a
-  repetition guard (the panel's recentPosts was never read); migration 089 growth_trial_posts + record_trial_post()
-  (approval + trial row, one transaction, one article per Israel day) + record_trial_linkedin_metric() + trial_variant();
-  /api/growth/feedback refuses 'approved' Dec 1–31; results (lib/growth/trialAnalysis.ts) final 2027-01-08;
-  usePageTracking replaces all four UTMs on a tagged arrival (site-wide).
-- Start state: main 2f17c51, clean; branch feat/growth-005-december-trial.
-- Verification: init.sh check (tsc, lint ratchet, unit PASS; acl/rls GONE until push — expected); 089 pushed on Roi's
-  "push db" (dry run first: 089 only; `--yes` needed in agent mode); schema-snapshot 5019 facts; acl / rls / schema
-  audits PASS; rpc trial_variant 3/3; PR suite 45210059689 green on 70647c1; production /api/version = c2334c8,
-  post-deploy health check success; trial routes 401 signed out. Not exercised in a browser yet.
-- Review: Codex · tier 2 · plan 3 rounds (9 → 4 → 0 blocking) · code 4 rounds (5 → 1 → 1 → 0; round 4 authorised by
-  Roi past the cap) · ~70k / 36k / 21k + 101k / 40k / 30k / 36k tokens · BLOCKING: none.
-- Commits / PR: #161 (Roi: "merge").
-- Pending Roi approvals: optional production preview of the trial tab (4 paid generates) before Dec 1.
-- Known risks / unresolved: `next build` hits the SecurityFatalError nudge about half the time (retry passes) — the
-  16.4.3 → 16.4.5 bump would end it (Roi's call). Bot-surge re-check (11-18) still overdue.
-- Lesson: `supabase db push` in agent mode refuses without `--yes` (HostedMutationConsentRequiredError) — rerun with
-  --yes only on Roi's explicit word. Harness audits outside init.sh need `node --env-file-if-exists=.env.local`.
-- Next best step: Dec 1 — Roi posts from 🧪 December Trial; Mondays: 7-day LinkedIn export + the to-record list. Then
-  ux-001, seo-002, analytics-002.

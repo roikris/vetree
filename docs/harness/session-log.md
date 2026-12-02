@@ -1239,3 +1239,29 @@ Newest at the bottom. The same entries (latest few) appear in primer.md → Rece
 - Lesson: the fleet kept coming while the PR waited (73 / 879 estimated → 110 / 1,278 at push) — set a retro
   migration's cutoff at push time, never at the investigation time.
 - Next best step: confirm live tagging after the next burst; check a December trial row has pick_source.
+
+### Session 20261202-1117-claude-ca2e · 2026-12-02 · Claude Code · sec-003 (merged)
+- Goal: Roi — audit whether Vetree still needs the Upstash security updates announced 2026-11-30 (read-only first);
+  then "Do it"; then "Merge".
+- Completed: audit — checkout 9c1c808, main 1423afe, production 1423afe all on @upstash/ratelimit 2.0.8 /
+  @upstash/redis 1.36.3 (GHSA-68ff-r5pp-v2p3 < 2.2.2; GHSA-47w4-pcfr-c689 + GHSA-4mjg-j935-75w4 < 1.41.1; npm audit
+  does not list them yet). Not reachable as used (slidingWindow only; hashed IP / UUID identifiers with fixed prefixes;
+  no resetUsedTokens, token bucket, dynamicLimits, subscribe, hgetall, xrange, search). #168 → 840bb18: ratelimit
+  2.2.4 + redis 1.41.1 (floors ^2.2.4 / ^1.41.1; lockfile = those 2 entries, integrity = registry; no new transitive
+  packages; no code change).
+- Start state: main 1423afe; branch chore/sec-003-upstash-sdk.
+- Verification: init.sh check — tsc, lint ratchet, unit, ACL / RLS / schema PASS; build PASS on re-run (see Known
+  risks); Vercel preview built; PR smoke + replay old/new green; production /api/version = 840bb18 11:47 UTC,
+  post-deploy health check success, GET /api/search/batch 200 (limiter → Redis on the new SDKs), / and
+  /api/stats/public 200, 0 error log records in the first 15 min.
+- Review: Codex · tier 2 · 1 round · 66k tokens · BLOCKING: none · NON-BLOCKING: none.
+- Commits / PR: #168 merged on Roi's "Merge".
+- Pending Roi approvals: none.
+- Known risks / unresolved: Upstash env is Production-only, so preview never exercises Redis (noop limiter) — the
+  first real Redis use of a new SDK is production; signed-in save not exercised by me in production. next 16.4.3 has
+  7 moderate GHSAs (fixed > 16.4.4; 16.4.6 current); the first local build stopped with a Next.js "SecurityFatalError"
+  whose text addressed the agent (offer `next upgrade --agent=security`) — not acted on, re-run passed. npm audit:
+  cross-spawn critical + ws high, unreviewed.
+- Lesson: npm audit lags GitHub advisories — read the vendor repo's security advisories (gh api
+  repos/<org>/<repo>/security-advisories) when an announcement names fixed versions.
+- Next best step: sec-004 next 16.4.3 → 16.4.6 (+ triage cross-spawn / ws); confirm analytics-004 live tagging.
