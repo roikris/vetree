@@ -1265,3 +1265,22 @@ Newest at the bottom. The same entries (latest few) appear in primer.md → Rece
 - Lesson: npm audit lags GitHub advisories — read the vendor repo's security advisories (gh api
   repos/<org>/<repo>/security-advisories) when an announcement names fixed versions.
 - Next best step: sec-004 next 16.4.3 → 16.4.6 (+ triage cross-spawn / ws); confirm analytics-004 live tagging.
+
+### Session 20261202-1407-claude-01ab · 2026-12-02 → 12-03 · Claude Code · sec-004 (merged)
+- Goal: Roi — "yes" to sec-004 (next 16.4.3 → 16.4.6 + triage cross-spawn / ws) after sec-003; then "merge".
+- Completed: #169 → f84ed08: next 16.4.6 (+ @next/env, @next/swc-*; 7 moderate GHSAs fixed in 16.4.5), ws 8.23.1
+  (GHSA-37g9-w4hg-h9qr high), cross-spawn 7.1.2 lockfile-only (GHSA-ghv9-86vm-4v8m critical, Windows-only). Exposure:
+  none reachable (no 'use cache', Cache Components, Edge runtime, next/image or self-hosting; ws only in Actions
+  scripts as the supabase-js transport; cross-spawn via eslint). eslint-config-next stays 16.3.8.
+- Start state: main 840bb18; branch chore/sec-004-next-16-4-6.
+- Verification: lockfile = 12 entries, integrity = registry; npm audit 0 high / 0 critical (32 moderate elsewhere);
+  init.sh check GREEN first run (the Next "SecurityFatalError" stop is gone); PR smoke + replay green; production
+  /api/version = f84ed08 2026-12-03 18:47 UTC; post-deploy health check success; /, /api/version, /api/stats/public,
+  /link-preview, /api/search/batch 200 (br-compressed JSON), /sitemap.xml + /sitemaps/static.xml 200 valid XML.
+- Review: Codex · tier 2 · 1 round · 72k tokens · BLOCKING: none · NON-BLOCKING: none.
+- Commits / PR: #169 merged on Roi's "merge then open perf 2".
+- Pending Roi approvals: none.
+- Known risks / unresolved: 16.4.6 compresses route-handler responses automatically (no route streams or sets
+  Content-Encoding); 32 moderate npm audit findings remain (not triaged here).
+- Lesson: a ready PR's first red `smoke` can be the stale draft-gate run — watch the run the `ready` event started.
+- Next best step: perf-002 (Roi to define scope); eslint-config-next 16.4.x + 4 lint fixes; analytics-004 live tagging.
