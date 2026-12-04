@@ -31,12 +31,13 @@ export async function POST(request: NextRequest) {
     // Bot Protection challenges (sec-005): it carries the automation bypass secret (a Vercel system env var), so the
     // URL is pinned to production and redirects are refused — the secret never goes anywhere else.
     const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET
+    if (!bypass) throw new Error('VERCEL_AUTOMATION_BYPASS_SECRET is not set (needed past Bot Protection)')
     const digestResponse = await fetch('https://vetree.app/api/digest/send', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${process.env.DIGEST_SECRET}`,
         'Content-Type': 'application/json',
-        ...(bypass ? { 'x-vercel-protection-bypass': bypass } : {}),
+        'x-vercel-protection-bypass': bypass,
       },
       redirect: 'error',
       body: JSON.stringify({ triggered_by: 'admin-manual', dry_run: dryRun })

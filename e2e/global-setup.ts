@@ -29,11 +29,19 @@ export default async function globalSetup(_config: FullConfig) {
   }
   const host = url.hostname
 
+  // Playwright's request errors carry a call log with the request headers, and the JSON report (uploaded as an
+  // artifact, outside GitHub's log masking) records them — so a failure becomes a fresh, credential-free error.
   const exchange = await request.newContext()
-  const res = await exchange.get(new URL('/', url).toString(), {
-    headers: { 'x-vercel-protection-bypass': secret, 'x-vercel-set-bypass-cookie': 'true' },
-    maxRedirects: 0,   // Vercel answers with a redirect that sets the cookie; no need to follow it
-  })
+  let res
+  try {
+    res = await exchange.get(new URL('/', url).toString(), {
+      headers: { 'x-vercel-protection-bypass': secret, 'x-vercel-set-bypass-cookie': 'true' },
+      maxRedirects: 0,   // Vercel answers with a redirect that sets the cookie; no need to follow it
+    })
+  } catch {
+    await exchange.dispose()
+    throw new Error(`Bypass cookie exchange with ${host} failed (network error; details withheld — they include the secret)`)
+  }
   const state = await exchange.storageState()
   await exchange.dispose()
 
@@ -48,8 +56,14 @@ export default async function globalSetup(_config: FullConfig) {
 
   // Prove the cookie alone (no secret) opens the preview
   const check = await request.newContext({ storageState: state })
-  const ok = await check.get(new URL('/', url).toString(), { maxRedirects: 0 })
-  await check.dispose()
+  let ok
+  try {
+    ok = await check.get(new URL('/', url).toString(), { maxRedirects: 0 })
+  } catch {
+    throw new Error(`Bypass cookie check on ${host} failed (network error; details withheld — they include the cookie)`)
+  } finally {
+    await check.dispose()
+  }
   if (ok.status() !== 200) {
     throw new Error(`${host} returned HTTP ${ok.status()} with the bypass cookie — protection bypass is not working`)
   }

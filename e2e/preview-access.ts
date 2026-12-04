@@ -5,7 +5,8 @@ import { BYPASS_STATE } from './global-setup'
 /**
  * Clears every cookie (a logged-out guest), then restores the Vercel preview-protection bypass
  * cookie saved by e2e/global-setup.ts — without it a protected preview serves Vercel's login page.
- * On production or local runs there is no saved state, so this is a plain clearCookies().
+ * Production runs restore the same kind of cookie for vetree.app (past Bot Protection, sec-005); local
+ * runs have no saved state, so this is a plain clearCookies().
  */
 export async function clearCookiesKeepPreviewAccess(context: BrowserContext) {
   await context.clearCookies()
