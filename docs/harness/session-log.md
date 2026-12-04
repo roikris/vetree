@@ -1332,3 +1332,7 @@ Newest at the bottom. The same entries (latest few) appear in primer.md → Rece
 - Lesson: the bypass cookie exchange works only where Deployment Protection is on; production returns 200 + no cookie.
   The Vercel CLI (`vercel firewall rules add|managed-rulesets update|publish --confirm-name`) does dashboard firewall changes reproducibly; its regex check rejects (?i).
 - Next best step: watch 02:00 UTC analysis-agent + Thu security scan + Fri digest; perf-002 step 3 (12 h log after 52ccf08).
+### Session 20261204-1030-claude-931f · 2026-12-04 · close-out note
+- The entry above was pushed in state commit 1a52a90 before `init.sh unlock`, so unlock refused (log did not grow). This
+  note is the appended text unlock needs; no earlier entry changed. Lesson: leave the handoff edits uncommitted — unlock
+  publishes them together with the lock release.
