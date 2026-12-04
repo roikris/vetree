@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation'
 import { ImageResponse } from 'next/og'
 
 export const alt = 'Vetree Article'
@@ -29,8 +30,9 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   if (!response.ok) throw new Error(`article fetch failed: ${response.status}`)
   const data = await response.json()
   const article = data[0]
-  // Unknown or hidden article: no blank card cached for 30 days either.
-  if (!article) throw new Error('article not found')
+  // Unknown, hidden or deleted article: 404 like the article page. Not a throw — on revalidation a
+  // throw keeps serving the old image (title + bottom line) forever; a 404 replaces it.
+  if (!article) notFound()
 
   return new ImageResponse(
     <div style={{ background: 'white', width: '100%', height: '100%', display: 'flex', flexDirection: 'column', padding: 60, fontFamily: 'sans-serif' }}>
