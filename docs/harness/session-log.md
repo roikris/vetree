@@ -1310,4 +1310,25 @@ Newest at the bottom. The same entries (latest few) appear in primer.md → Rece
   type from the login, never the token. Bot rules: list every automated caller of production before challenging.
 - Next best step: perf-002 step 3 — 12 h request log after 52ccf08 (≥ 2026-12-04 ~22:00 UTC); then CI bypass +
   Bot Protection Challenge (new item); CLAUDE.md Hobby → Pro wording (Roi's call).
-
+### Session 20261204-1030-claude-931f · 2026-12-04 · Claude Code · sec-005 (merged; Challenge live, 3 scheduled callers left to watch)
+- Goal: Roi — "yes to challange" (Bot Protection Log → Challenge), "keep 20$", "keep for hobby"; "merge when green, dashboard approved"; "merge".
+- Completed: #171 → efd5dda: every automated production call sends x-vercel-protection-bypass (digest / analysis agent /
+  security scan curls, qa-smoke version wait + health check, production Playwright global-setup, /api/admin/trigger-digest)
+  — only to the literal https://vetree.app, no redirects; qa-smoke-pr preview lookup pinned to projectId=vetree; Playwright
+  errors credential-free; CLAUDE.md rule. Firewall (CLI, 14:51:42 UTC): custom bypass rule for unverified preview bots
+  (GET/HEAD, article pages + share images, /, /il) + Bot Protection Challenge.
+- Start state: main 52ccf08; branch fix/sec-005-ci-bypass.
+- Verification: build, unit 216/216, YAML; PR suite green; production /api/version = efd5dda + health check success; prod
+  smoke 36/36 before and after Challenge; curl / spoofed Facebook challenged (429), WhatsApp / Telegram / Slack / Discord
+  pages + images 200, preview → Vercel SSO, real Chrome + analytics beacon 200.
+- Review: Codex · tier 2 · gpt-6.2-astra medium: plan (4 BLOCKING folded in) + 3 PR rounds (r1 secret in Playwright error
+  log + unscoped preview lookup → fixed; r2 none; r3 production no-cookie path, none).
+- Commits / PR: #171 merged on Roi's word.
+- Pending Roi approvals: Admin → digest dry run (one click) to prove trigger-digest under Challenge.
+- Known risks / unresolved: production gets NO bypass cookie (no Deployment Protection) — headless smoke passes Challenge
+  today anyway; if it starts failing, use a vetree.app-only route header in Playwright. A share app outside the regex
+  loses previews under Challenge (add its UA to the rule). The bypass rule is UA-based (spoofable) but only on public GET pages.
+  Auto mode's permission check blocked gh pr merge / gh workflow run until Roi ran or approved them.
+- Lesson: the bypass cookie exchange works only where Deployment Protection is on; production returns 200 + no cookie.
+  The Vercel CLI (`vercel firewall rules add|managed-rulesets update|publish --confirm-name`) does dashboard firewall changes reproducibly; its regex check rejects (?i).
+- Next best step: watch 02:00 UTC analysis-agent + Thu security scan + Fri digest; perf-002 step 3 (12 h log after 52ccf08).

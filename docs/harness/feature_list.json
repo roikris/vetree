@@ -2497,7 +2497,7 @@
       "type": "fix",
       "title": "Vercel Bot Protection Log -> Challenge without breaking our own automation or WhatsApp/Telegram link previews",
       "user_visible_behavior": "none for people; unverified bots get a JS challenge (non-browser clients fail it)",
-      "status": "in_progress",
+      "status": "merged",
       "verification": [
         {
           "step": "Plan (inventory of every automated caller of production + unverified preview bots) -> Codex plan review",
@@ -2524,14 +2524,18 @@
       "evidence": [
         "Plan review gpt-6.2-astra medium: BLOCKING global-setup rejects vetree.app; pin secret to https://vetree.app; preview-bot bypass scope; PR-gate SSO probe after cutover -> folded in",
         "#171 review r1: BLOCKING Playwright error call log could carry the secret into the uploaded report; preview lookup not project-scoped -> fixed; r2 BLOCKING none / NON-BLOCKING none",
-        "#171: tsc, build, unit 216/216, YAML; PR suite green incl. smoke (preview lookup projectId=vetree + new global-setup)"
+        "#171: tsc, build, unit 216/216, YAML; PR suite green incl. smoke (preview lookup projectId=vetree + new global-setup)",
+        "Branch prod smoke 47350423612 RED: vetree.app answers the secret exchange 200 with no cookie (no Deployment Protection) -> ed3d719 proceeds without a cookie on production only; Codex r3 BLOCKING none; PR suite green on ed3d719",
+        "#171 merged -> efd5dda (Roi 'merge'); /api/version = efd5dda; post-deploy health check (with bypass header) success; prod smoke from main 47357171522: 36 passed (still Log)",
+        "2026-12-04 14:51:42 UTC published via CLI (Roi 'dashboard approved'): custom rule 'Preview bots skip Bot Protection' (bypass; UA regex WhatsApp|TelegramBot|Slackbot|Slack-ImgProxy|Discordbot|GoogleMessages|KakaoTalk-scrap|Linespider|Viber|Iframely|Cardyb|MicrosoftPreview; GET/HEAD; path ^/(article/[^/]+(/opengraph-image)?|il)?/?$) + Bot Protection Challenge",
+        "After cutover: curl / curl-with-Chrome-UA / spoofed facebookexternalhit -> 429 x-vercel-mitigated: challenge; WhatsApp/Telegram/Slack article 200 HTML, WhatsApp/Telegram/Discord image 200 PNG, / and /il 200/307; WhatsApp on /api and POST -> challenged; anonymous preview -> 302 Vercel SSO (PR gate intact); real Chrome: home 200, /api/analytics/track 200; prod smoke 47358617150 under Challenge: 36 passed (secret exchange 200 unmitigated from a GitHub runner)"
       ],
       "branch": "fix/sec-005-ci-bypass",
       "pr": 171,
-      "head_sha": null,
+      "head_sha": "efd5dda",
       "wip_sha": null,
       "expected_failures": [],
-      "notes": "Roi 2026-12-04: 'yes to challange' (after perf-002). Vercel docs: x-vercel-protection-bypass skips Bot Protection; verified bots exempt (facebookexternalhit, LinkedInBot, Twitterbot, SkypeUriPreview listed; WhatsApp, TelegramBot, Slackbot, Discordbot, Google Messages NOT listed). Bot Management 2026-12-04: unknown bots 28.6% (6.1K/day: ai_scraper 2.5K, headless_chrome 1.4K). | 2026-12-04: branch production smoke (run 47350423612) failed in global-setup: vetree.app answers 200 with no bypass cookie (no Deployment Protection). Fixed in ed3d719 (production proceeds with empty state on 200/no cookie). Codex round 3: BLOCKING none. PR checks green on ed3d719. Roi: 'merge when green, dashboard approved'; merge + smoke dispatch blocked by the permission check, waiting on Roi."
+      "notes": "LEFT: Roi clicks Admin digest dry run (trigger-digest with bypass header); 02:00 UTC analysis-agent run (first scheduled caller under Challenge); Thu security scan, Fri digest. Rollback: vercel firewall managed-rulesets update bot-protection --action log + rules remove 'Preview bots skip Bot Protection' + publish (pre-change config: scratchpad firewall-before-sec005.json). Codex NON-BLOCKING r3: global-setup log line wording ('nothing to bypass')."
     }
   ]
 }
