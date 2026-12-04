@@ -16,17 +16,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Daily Aggregation
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: |
+          [ -n "$VERCEL_AUTOMATION_BYPASS_SECRET" ] || { echo "ERROR: VERCEL_AUTOMATION_BYPASS_SECRET is not set (needed past Bot Protection)"; exit 1; }
           curl -X POST https://vetree.app/api/admin/analytics/aggregate \
             -H "Authorization: Bearer ${{ secrets.DIGEST_SECRET }}" \
             -H "Content-Type: application/json" \
+            -H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET" \
             --fail-with-body
 
       - name: Signal Extraction
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: |
+          [ -n "$VERCEL_AUTOMATION_BYPASS_SECRET" ] || { echo "ERROR: VERCEL_AUTOMATION_BYPASS_SECRET is not set (needed past Bot Protection)"; exit 1; }
           curl -X POST https://vetree.app/api/admin/analytics/signals \
             -H "Authorization: Bearer ${{ secrets.DIGEST_SECRET }}" \
             -H "Content-Type: application/json" \
+            -H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET" \
             --fail-with-body
 
   insights:
@@ -35,8 +43,12 @@ jobs:
     needs: aggregate
     steps:
       - name: Generate Weekly Insights
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: |
+          [ -n "$VERCEL_AUTOMATION_BYPASS_SECRET" ] || { echo "ERROR: VERCEL_AUTOMATION_BYPASS_SECRET is not set (needed past Bot Protection)"; exit 1; }
           curl -X POST https://vetree.app/api/admin/analytics/insights \
             -H "Authorization: Bearer ${{ secrets.DIGEST_SECRET }}" \
             -H "Content-Type: application/json" \
+            -H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET" \
             --fail-with-body

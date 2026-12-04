@@ -58,6 +58,13 @@
     with rotating browser agents fetched ~4,400 share images in 12 hours, each a billed PNG render; real preview
     bots made 3. A new share app whose preview loses its image → add its agent to that regex. The image itself is
     cached 30 days (`revalidate` in `app/article/[id]/opengraph-image.tsx`) and never draws an error.
+  - **Every automated call to production sends `x-vercel-protection-bypass` (sec-005, 2026-12-04).** Vercel Bot
+    Protection challenges non-browser clients (curl, headless Chrome, server-side fetch), and a challenged call fails.
+    So the cron curls (digest, analysis agent, security scan), qa-smoke's version wait + health check, production
+    Playwright (`e2e/global-setup.ts` → host cookie) and `/api/admin/trigger-digest` send the automation bypass secret
+    (GitHub `secrets.VERCEL_AUTOMATION_BYPASS_SECRET`; Vercel system env in functions) — **only to the literal
+    `https://vetree.app` origin, never following redirects**: it opens every deployment. A new job or route that calls
+    production must do the same, or it breaks the day Bot Protection challenges it.
 - GitHub branch protection on `main` (enabled 2026-09-29, verified via the GraphQL API): PR
   required (0 approvals — solo repo), status check `smoke` must pass, force pushes and deletion
   blocked, and **enforced for admins** — neither Roi nor a session using his credentials can push

@@ -148,10 +148,13 @@ jobs:
         env:
           EXPECTED_SHA: ${{ github.sha }}
           GH_TOKEN: ${{ github.token }}
+          # Past Vercel Bot Protection (sec-005). Sent only to the literal https://vetree.app origin; curl follows no redirects
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: |
+          [ -n "$VERCEL_AUTOMATION_BYPASS_SECRET" ] || { echo "ERROR: VERCEL_AUTOMATION_BYPASS_SECRET is not set (needed past Bot Protection)"; exit 1; }
           DEADLINE=$((SECONDS + 900))   # 15 minutes of wall-clock time, all calls included
           while [ $SECONDS -lt $DEADLINE ]; do
-            SERVED=$(curl -s --max-time 10 https://vetree.app/api/version | sed -n 's/.*"sha":"\([0-9a-f]*\)".*/\1/p' || true)
+            SERVED=$(curl -s --max-time 10 -H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET" https://vetree.app/api/version | sed -n 's/.*"sha":"\([0-9a-f]*\)".*/\1/p' || true)
             if [ "$SERVED" = "$EXPECTED_SHA" ]; then
               echo "Production serves $EXPECTED_SHA"
               exit 0
@@ -177,14 +180,19 @@ jobs:
       - name: Post-deploy health check
         id: health
         if: github.event_name == 'push'
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: |
+          [ -n "$VERCEL_AUTOMATION_BYPASS_SECRET" ] || { echo "ERROR: VERCEL_AUTOMATION_BYPASS_SECRET is not set (needed past Bot Protection)"; exit 1; }
           UA='VetreeQABot/1.0 (health check)'   # QA traffic: never recorded in analytics
           # fetch URL → body, then a last line "<curl exit>:<http status>". Retries once; a request only
           # counts when curl succeeded (no partial transfer) AND the status is 200.
           fetch() {
             local out rc n
+            # The bypass secret goes to production only: refuse any other origin (curl follows no redirects)
+            case "$1" in https://vetree.app/*) ;; *) printf '\n9:000'; return ;; esac
             for n in 1 2; do
-              out=$(curl -sS -A "$UA" --max-time 20 -w '\n%{http_code}' "$1" 2>/dev/null); rc=$?
+              out=$(curl -sS -A "$UA" -H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET" --max-time 20 -w '\n%{http_code}' "$1" 2>/dev/null); rc=$?
               [ "$rc" = 0 ] && [ "$(printf '%s' "$out" | tail -n1)" = 200 ] && break
               [ "$n" = 1 ] && sleep 5
             done
@@ -214,7 +222,7 @@ jobs:
             if ok "$stats" && [ "${count:-0}" -gt 1000 ]; then echo "OK   /api/stats/public ($count articles)"
             else echo "FAIL /api/stats/public (curl:http $(printf '%s' "$stats" | tail -n1), articles_count=${count:-none})"; fail=1; fi
             sitemap=$(fetch https://vetree.app/sitemaps/sitemap/0.xml)
-            article=$(printf '%s' "$sitemap" | grep -o 'https://vetree.app/article/[^<]*' | head -n1 || true)
+            article=$(printf '%s' "$sitemap" | grep -oE 'https://vetree\.app/article/[A-Za-z0-9_-]+</loc>' | head -n1 | sed 's#</loc>$##' || true)
             if ! ok "$sitemap" || [ -z "$article" ]; then echo "FAIL sitemap (no article URL)"; fail=1
             else check "$article" 'data-testid="article-title"' 'data-testid="clinical-bottom-line"'; fi
           }
@@ -252,6 +260,8 @@ jobs:
         env:
           SUITE: ${{ (github.event.schedule == '0 6 * * 0' || (github.event_name == 'workflow_dispatch' && inputs.suite == 'full')) && 'full' || 'essentials' }}
           SMOKE_BASE_URL: https://vetree.app
+          # e2e/global-setup.ts exchanges it once for a vetree.app bypass cookie (past Bot Protection, sec-005)
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
           TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
 
