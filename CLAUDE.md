@@ -50,6 +50,14 @@
   - **Never push an empty commit to retrigger.** Smoke failed but the build is fine → re-run the job
     (`gh run rerun <id> --failed`). Preview build failed transiently → `npx vercel redeploy <url>`.
   - After a merge, production gets an HTTP health check, not the Playwright suite.
+  - **Share images are for link-preview bots only (perf-002, 2026-12-04).** `vercel.json` has a firewall
+    rule that denies `/article/<id>/opengraph-image` unless the user agent is on its preview-bot allowlist
+    (Facebook, X, LinkedIn, WhatsApp — Signal Android sends that agent too, Telegram, Slack, Discord, Teams' Skype
+    previewer, Google Messages, KakaoTalk, LINE, Pinterest, Reddit, Mastodon, Bluesky, Google, Bing, Apple…; iMessage,
+    Outlook and Google Chat image fetches are unverified). Why: on 2026-12-03 a residential-proxy crawler
+    with rotating browser agents fetched ~4,400 share images in 12 hours, each a billed PNG render; real preview
+    bots made 3. A new share app whose preview loses its image → add its agent to that regex. The image itself is
+    cached 30 days (`revalidate` in `app/article/[id]/opengraph-image.tsx`) and never draws an error.
 - GitHub branch protection on `main` (enabled 2026-09-29, verified via the GraphQL API): PR
   required (0 approvals — solo repo), status check `smoke` must pass, force pushes and deletion
   blocked, and **enforced for admins** — neither Roi nor a session using his credentials can push

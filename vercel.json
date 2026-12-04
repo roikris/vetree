@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "routes": [
+    {
+      "src": "^/article/[^/]+/opengraph-image/?$",
+      "missing": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": {
+            "re": "(?i)(facebookexternalhit|facebot|twitterbot|linkedinbot|whatsapp|telegrambot|slackbot|slack-imgproxy|discordbot|skypeuripreview|microsoftpreview|pinterest|redditbot|embedly|iframely|mastodon|bluesky|cardyb|vkshare|viber|googlemessages|kakaotalk-scrap|linespider|googlebot|google-inspectiontool|bingbot|applebot|duckduckbot)"
+          }
+        }
+      ],
+      "mitigate": { "action": "deny" }
+    }
+  ]
+}
