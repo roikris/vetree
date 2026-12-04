@@ -2489,6 +2489,45 @@
       "wip_sha": null,
       "expected_failures": [],
       "notes": "Roi 2026-12-03: \"open perf 2\" -> chose 'Vercel CPU, round 2'. perf-001 context: proxy only with session cookie (#136), FB previews -> static /link-preview (#154), crawler blocks (#160). Suspect: the stale-browser fleet / Lightpanda (analytics-004 labels them but they still render pages). | 2026-12-04: Roi moved Vercel to Pro after a bot attack paused the Hobby site. Fix = vercel.json firewall route (deny share image unless preview-bot UA) + revalidate 30 d + notFound for missing article. LEFT (step 3): 12 h request log after 52ccf08 (~2026-12-04 22:00 UTC) shows og function runs collapsed and wafAction deny on the crawl."
+    },
+    {
+      "id": "sec-005",
+      "priority": 1,
+      "area": "security",
+      "type": "fix",
+      "title": "Vercel Bot Protection Log -> Challenge without breaking our own automation or WhatsApp/Telegram link previews",
+      "user_visible_behavior": "none for people; unverified bots get a JS challenge (non-browser clients fail it)",
+      "status": "in_progress",
+      "verification": [
+        {
+          "step": "Plan (inventory of every automated caller of production + unverified preview bots) -> Codex plan review",
+          "target": "none",
+          "db_reads": "none",
+          "db_writes": "none",
+          "paid_calls": false
+        },
+        {
+          "step": "PR: CI + trigger-digest send x-vercel-protection-bypass on production calls -> Codex review -> PR suite green -> merge on Roi's word",
+          "target": "preview",
+          "db_reads": "none",
+          "db_writes": "none",
+          "paid_calls": false
+        },
+        {
+          "step": "Dashboard (Roi's yes): bypass custom rule for unverified preview-bot UAs; Bot Protection -> Challenge; then manual qa-smoke dispatch green, analysis-agent run green, WhatsApp/Telegram preview of an article renders, Firewall shows challenges",
+          "target": "production",
+          "db_reads": "none",
+          "db_writes": "none",
+          "paid_calls": false
+        }
+      ],
+      "evidence": [],
+      "branch": null,
+      "pr": null,
+      "head_sha": null,
+      "wip_sha": null,
+      "expected_failures": [],
+      "notes": "Roi 2026-12-04: 'yes to challange' (after perf-002). Vercel docs: x-vercel-protection-bypass skips Bot Protection; verified bots exempt (facebookexternalhit, LinkedInBot, Twitterbot, SkypeUriPreview listed; WhatsApp, TelegramBot, Slackbot, Discordbot, Google Messages NOT listed). Bot Management 2026-12-04: unknown bots 28.6% (6.1K/day: ai_scraper 2.5K, headless_chrome 1.4K)."
     }
   ]
 }
