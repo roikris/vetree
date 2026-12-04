@@ -2452,7 +2452,7 @@
       "type": "fix",
       "title": "Vercel Fluid Active CPU, round 2: measure what bills CPU now (after perf-001 and the 2026-11 bot surges) and cut the top driver",
       "user_visible_behavior": "none intended - same pages; fewer function invocations / less CPU per request",
-      "status": "in_progress",
+      "status": "merged",
       "verification": [
         {
           "step": "Read-only measurement: Vercel runtime + request logs (12 h Hobby window) grouped by route, cache status and user agent class; Roi reads the Vercel usage chart (CPU by function, last 30 days)",
@@ -2476,13 +2476,19 @@
           "paid_calls": false
         }
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-12-03 06:49-18:49 UTC request logs (9,392): /article/[id]/opengraph-image 4,438 = 2,204 MISS + 2,182 STALE (each a PNG render), ~2,200 articles, 314 rotating browser UAs (residential proxies, 06-10 UTC); real preview bots 3. Second: /article/[id] 728 renders (cookies() -> dynamic), /index.rsc 359",
+        "Vercel usage (Pro since 2026-12-03, Roi): Dec 3-4 Fluid Active CPU 6 min $0.01, ISR writes 7.81K $0.03, total $0.16-0.18 of $20 credit. Hobby history not viewable",
+        "#170 head 2a6c8c3: build, unit 216/216, eslint; preview: browser UA 403, no UA 403, meta-externalagent 403, facebookexternalhit/WhatsApp/Telegram/GoogleMessages/kakaotalk-scrap 200 PNG, missing article 404; local next start: unknown id 404 MISS then 404 HIT",
+        "Codex tier 2: round 1 gpt-6-luna BLOCKING none (astra unavailable); re-run on gpt-6.2-astra medium: r1 BLOCKING GoogleMessages+Kakao -> fixed; r2 BLOCKING hidden article kept old image via throw -> notFound(); r3 BLOCKING none",
+        "Merged 52ccf08 2026-12-04 on Roi's 'merge when green' (after Codex fixed); production /api/version = 52ccf08, post-deploy health check success; prod og: browser 403, facebookexternalhit 200 image/png"
+      ],
       "branch": "fix/perf-002-og-crawl",
-      "pr": null,
-      "head_sha": null,
+      "pr": 170,
+      "head_sha": "2a6c8c3ff60141f3b7bb03921b7300310d7725d7",
       "wip_sha": null,
       "expected_failures": [],
-      "notes": "Roi 2026-12-03: \"open perf 2\" -> chose 'Vercel CPU, round 2'. perf-001 context: proxy only with session cookie (#136), FB previews -> static /link-preview (#154), crawler blocks (#160). Suspect: the stale-browser fleet / Lightpanda (analytics-004 labels them but they still render pages)."
+      "notes": "Roi 2026-12-03: \"open perf 2\" -> chose 'Vercel CPU, round 2'. perf-001 context: proxy only with session cookie (#136), FB previews -> static /link-preview (#154), crawler blocks (#160). Suspect: the stale-browser fleet / Lightpanda (analytics-004 labels them but they still render pages). | 2026-12-04: Roi moved Vercel to Pro after a bot attack paused the Hobby site. Fix = vercel.json firewall route (deny share image unless preview-bot UA) + revalidate 30 d + notFound for missing article. LEFT (step 3): 12 h request log after 52ccf08 (~2026-12-04 22:00 UTC) shows og function runs collapsed and wafAction deny on the crawl."
     }
   ]
 }

@@ -1284,3 +1284,30 @@ Newest at the bottom. The same entries (latest few) appear in primer.md → Rece
   Content-Encoding); 32 moderate npm audit findings remain (not triaged here).
 - Lesson: a ready PR's first red `smoke` can be the stale draft-gate run — watch the run the `ready` event started.
 - Next best step: perf-002 (Roi to define scope); eslint-config-next 16.4.x + 4 lint fixes; analytics-004 live tagging.
+### Session 20261203-1849-claude-30a8 · 2026-12-03 → 12-04 · Claude Code · perf-002 (merged; 12 h log check left)
+- Goal: Roi — "open perf 2" → "Vercel CPU, round 2"; then "do both" (firewall rule + longer cache); "merge when green";
+  "wait on merge after we fix codex"; "use astra 6.2 on medium effort and redo 170".
+- Completed: measurement — 12 h logs: share images (/article/[id]/opengraph-image) 4,438 ISR MISS/STALE renders by a
+  residential-proxy crawler (314 rotating browser UAs, ~2,200 articles), 3 real preview bots; article pages 728 renders
+  (cookies() keeps them dynamic). #170 → 52ccf08: vercel.json firewall route denies the share image unless the UA is on
+  a preview-bot allowlist; revalidate 1 d → 30 d; no error image; missing article → notFound(); CLAUDE.md rule.
+- Start state: main f84ed08; branch fix/perf-002-og-crawl.
+- Verification: build, unit 216/216; preview + production: browser / no UA / meta-externalagent 403, Facebook /
+  WhatsApp / Telegram / Google Messages / KakaoTalk 200 PNG, missing article 404 (cached); PR smoke + replay green;
+  production /api/version = 52ccf08, post-deploy health check success.
+- Review: Codex · tier 2 · gpt-6-luna 1 round (BLOCKING none) then gpt-6.2-astra medium 3 rounds (r1 GoogleMessages +
+  Kakao; r2 hidden article kept its old image when the route threw; r3 BLOCKING none).
+- Commits / PR: #170 merged on Roi's "merge when green" once Codex was fixed.
+- Pending Roi approvals: Vercel budget (now $20 "All Metered Resources", alerts 50/75/100 %, pause at 100 %) — keep,
+  raise to $50, or alerts only; Bot Protection → Challenge needs a CI bypass first (see Known risks).
+- Known risks / unresolved: Vercel is on **Pro** since 2026-12-03 (Roi: a bot attack paused the Hobby site);
+  CLAUDE.md still budgets for Hobby. Bot Protection Challenge would challenge our own GitHub Actions calls (digest
+  send, analysis agent, security scan, health check, prod smoke) — needs a secret header + dashboard bypass rule first.
+  Codex: Roi's ChatGPT moved to Business; the personal login fell to Free (no astra) → re-login to the workspace;
+  ~/.codex/config.toml = gpt-6.2-astra, medium. scripts/enrich-refused.mjs + CLAUDE.md rule 0 still name gpt-6-astra
+  (still in the catalogue). Unverified: iMessage / Outlook / Google Chat image fetch UAs.
+- Lesson: "model_not_found / not in accessible catalog" from Codex = the login's plan, not the model — read the plan
+  type from the login, never the token. Bot rules: list every automated caller of production before challenging.
+- Next best step: perf-002 step 3 — 12 h request log after 52ccf08 (≥ 2026-12-04 ~22:00 UTC); then CI bypass +
+  Bot Protection Challenge (new item); CLAUDE.md Hobby → Pro wording (Roi's call).
+
