@@ -2531,7 +2531,7 @@
       "head_sha": null,
       "wip_sha": null,
       "expected_failures": [],
-      "notes": "Roi 2026-12-04: 'yes to challange' (after perf-002). Vercel docs: x-vercel-protection-bypass skips Bot Protection; verified bots exempt (facebookexternalhit, LinkedInBot, Twitterbot, SkypeUriPreview listed; WhatsApp, TelegramBot, Slackbot, Discordbot, Google Messages NOT listed). Bot Management 2026-12-04: unknown bots 28.6% (6.1K/day: ai_scraper 2.5K, headless_chrome 1.4K)."
+      "notes": "Roi 2026-12-04: 'yes to challange' (after perf-002). Vercel docs: x-vercel-protection-bypass skips Bot Protection; verified bots exempt (facebookexternalhit, LinkedInBot, Twitterbot, SkypeUriPreview listed; WhatsApp, TelegramBot, Slackbot, Discordbot, Google Messages NOT listed). Bot Management 2026-12-04: unknown bots 28.6% (6.1K/day: ai_scraper 2.5K, headless_chrome 1.4K). | 2026-12-04: branch production smoke (run 47350423612) failed in global-setup: vetree.app answers 200 with no bypass cookie (no Deployment Protection). Fixed in ed3d719 (production proceeds with empty state on 200/no cookie). Codex round 3: BLOCKING none. PR checks green on ed3d719. Roi: 'merge when green, dashboard approved'; merge + smoke dispatch blocked by the permission check, waiting on Roi."
     }
   ]
 }
