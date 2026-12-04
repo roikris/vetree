@@ -2521,9 +2521,13 @@
           "paid_calls": false
         }
       ],
-      "evidence": [],
-      "branch": null,
-      "pr": null,
+      "evidence": [
+        "Plan review gpt-6.2-astra medium: BLOCKING global-setup rejects vetree.app; pin secret to https://vetree.app; preview-bot bypass scope; PR-gate SSO probe after cutover -> folded in",
+        "#171 review r1: BLOCKING Playwright error call log could carry the secret into the uploaded report; preview lookup not project-scoped -> fixed; r2 BLOCKING none / NON-BLOCKING none",
+        "#171: tsc, build, unit 216/216, YAML; PR suite green incl. smoke (preview lookup projectId=vetree + new global-setup)"
+      ],
+      "branch": "fix/sec-005-ci-bypass",
+      "pr": 171,
       "head_sha": null,
       "wip_sha": null,
       "expected_failures": [],
