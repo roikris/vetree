@@ -29,6 +29,8 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   if (!response.ok) throw new Error(`article fetch failed: ${response.status}`)
   const data = await response.json()
   const article = data[0]
+  // Unknown or hidden article: no blank card cached for 30 days either.
+  if (!article) throw new Error('article not found')
 
   return new ImageResponse(
     <div style={{ background: 'white', width: '100%', height: '100%', display: 'flex', flexDirection: 'column', padding: 60, fontFamily: 'sans-serif' }}>
