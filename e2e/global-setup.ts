@@ -50,6 +50,15 @@ export default async function globalSetup(_config: FullConfig) {
     .filter(c => c.domain.replace(/^\./, '') === host)
     .map(c => ({ ...c, domain: host }))
   state.origins = []
+  if (state.cookies.length === 0 && isProduction && res.status() === 200) {
+    // Production has no Deployment Protection: Vercel answers 200 and sets no cookie when nothing stands in the way
+    // (Bot Protection on Log). Run without one. If Bot Protection challenges headless Chrome later, the tests fail
+    // loudly on the challenge page — that is the post-cutover check (sec-005), not something to hide here.
+    console.log(`No bypass cookie needed for ${host} (HTTP 200, nothing to bypass) — running without one`)
+    mkdirSync(dirname(BYPASS_STATE), { recursive: true })
+    writeFileSync(BYPASS_STATE, JSON.stringify({ cookies: [], origins: [] }))
+    return
+  }
   if (state.cookies.length === 0) {
     throw new Error(`Vercel set no bypass cookie for ${host} (HTTP ${res.status()}) — check VERCEL_AUTOMATION_BYPASS_SECRET`)
   }
