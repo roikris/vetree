@@ -27,13 +27,18 @@ export async function POST(request: NextRequest) {
     const body = await request.json().catch(() => ({}))
     const dryRun = body.dry_run === true
 
-    // Trigger digest send with server-side DIGEST_SECRET
-    const digestResponse = await fetch(`${process.env.NEXT_PUBLIC_SITE_URL || 'https://vetree.app'}/api/digest/send`, {
+    // Trigger digest send with server-side DIGEST_SECRET. A server-side fetch is non-browser traffic, which Vercel
+    // Bot Protection challenges (sec-005): it carries the automation bypass secret (a Vercel system env var), so the
+    // URL is pinned to production and redirects are refused — the secret never goes anywhere else.
+    const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET
+    const digestResponse = await fetch('https://vetree.app/api/digest/send', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${process.env.DIGEST_SECRET}`,
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        ...(bypass ? { 'x-vercel-protection-bypass': bypass } : {}),
       },
+      redirect: 'error',
       body: JSON.stringify({ triggered_by: 'admin-manual', dry_run: dryRun })
     })
 

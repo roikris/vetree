@@ -4,9 +4,10 @@ import { dirname } from 'node:path'
 
 /**
  * Preview deployments are behind Vercel Deployment Protection: they share the production database,
- * so nobody outside CI may reach them. CI holds VERCEL_AUTOMATION_BYPASS_SECRET.
+ * so nobody outside CI may reach them. Production is behind Vercel Bot Protection (sec-005), which
+ * challenges headless browsers. CI holds VERCEL_AUTOMATION_BYPASS_SECRET for both.
  *
- * The secret is sent exactly once, here, to the preview origin only. Vercel answers with a redirect
+ * The secret is sent exactly once, here, to the tested origin only (a preview, or exactly https://vetree.app). Vercel answers with a redirect
  * carrying a bypass cookie for the preview host, saved as the tests' storageState. The secret is
  * never set as a global header: Playwright's extraHTTPHeaders go to EVERY origin a page contacts
  * (Supabase auth, third-party scripts), which would leak a credential that bypasses protection
@@ -19,10 +20,12 @@ export default async function globalSetup(_config: FullConfig) {
   const baseURL = process.env.SMOKE_BASE_URL
   if (!secret || !baseURL) return
 
-  // Only ever for a Vercel preview host — never production, a custom domain, or localhost
+  // Only ever for a Vercel preview host or the production origin itself — never another domain or localhost
   const url = new URL(baseURL)
-  if (url.protocol !== 'https:' || !url.hostname.endsWith('.vercel.app')) {
-    throw new Error(`Refusing to send the Vercel bypass secret to ${url.origin} (not a *.vercel.app preview)`)
+  const isPreview = url.protocol === 'https:' && url.hostname.endsWith('.vercel.app')
+  const isProduction = url.origin === 'https://vetree.app'
+  if (!isPreview && !isProduction) {
+    throw new Error(`Refusing to send the Vercel bypass secret to ${url.origin} (not a *.vercel.app preview or https://vetree.app)`)
   }
   const host = url.hostname
 
@@ -34,7 +37,7 @@ export default async function globalSetup(_config: FullConfig) {
   const state = await exchange.storageState()
   await exchange.dispose()
 
-  // Keep only cookies for exactly the preview host, host-only (no leading dot → no subdomains)
+  // Keep only cookies for exactly the tested host, host-only (no leading dot → no subdomains)
   state.cookies = state.cookies
     .filter(c => c.domain.replace(/^\./, '') === host)
     .map(c => ({ ...c, domain: host }))
@@ -48,7 +51,7 @@ export default async function globalSetup(_config: FullConfig) {
   const ok = await check.get(new URL('/', url).toString(), { maxRedirects: 0 })
   await check.dispose()
   if (ok.status() !== 200) {
-    throw new Error(`Preview returned HTTP ${ok.status()} with the bypass cookie — protection bypass is not working`)
+    throw new Error(`${host} returned HTTP ${ok.status()} with the bypass cookie — protection bypass is not working`)
   }
 
   mkdirSync(dirname(BYPASS_STATE), { recursive: true })

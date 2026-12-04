@@ -14,8 +14,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Run Security Scan
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: |
+          [ -n "$VERCEL_AUTOMATION_BYPASS_SECRET" ] || { echo "ERROR: VERCEL_AUTOMATION_BYPASS_SECRET is not set (needed past Bot Protection)"; exit 1; }
           curl -X POST https://vetree.app/api/admin/security/scan \
             -H "Authorization: Bearer ${{ secrets.DIGEST_SECRET }}" \
             -H "Content-Type: application/json" \
-            --max-time 120
+            -H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET" \
+            --max-time 120 \
+            --fail-with-body
