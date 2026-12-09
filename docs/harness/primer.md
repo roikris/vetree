@@ -8,7 +8,7 @@ Routine: `docs/harness/README.md` on `main`. Pre-harness primer (frozen): root `
 ---
 
 ## 1. Current Verified State
-*Updated 2026-12-04 — Session 20261204-1030-claude-931f (sec-005 merged, #171; Bot Protection Challenge live)*
+*Updated 2026-12-09 — Session 20261209-1122-claude-b843 (perf-002 step 3 verified; sec-005 holding)*
 
 - **Repo root:** `~/dev/vetree` · state worktree: `.harness-state/` (branch `harness-state`)
 - **main:** `efd5dda` (#171 every automated production call sends x-vercel-protection-bypass, only to https://vetree.app — Bot Protection Challenge prerequisite, sec-005, 2026-12-04; #170 share images only for link-preview bots — vercel.json firewall route denies /article/<id>/opengraph-image unless a preview-bot UA, revalidate 30 d, missing article 404, perf-002, 2026-12-04; #169 next 16.4.6 + ws 8.23.1 + cross-spawn 7.1.2 — npm audit 0 high / 0 critical, sec-004, 2026-12-03; #168 @upstash/ratelimit 2.2.4 + @upstash/redis 1.41.1 — Upstash advisories 2026-11-30, not reachable as used, dependency-only, sec-003, 2026-12-02; #167 stale-browser bot fleet + Lightpanda labelled as automated — desktop Chrome/Firefox ≤ 133 → traffic_class 'suspected_fleet' live (FIXED, review by 2027-06-01), bot_name 'lightpanda'; migration 093 re-labelled 110 Lightpanda + 1,278 fleet views 2026-11-18 → 12-02 06:46 UTC, analytics-004, 2026-12-02; #166 search cutover date = the 092 deploy 2026-11-25, analytics-003, 2026-11-27; #165 search analytics leave out crawlers + landing-chip searches (`via='chip'`) — migration 092 search_logs bot_name / traffic_class / via, backfill 47 rows, searchDemand() for every demand reader, analytics-003, 2026-11-25; #164 December trial records how each day's article was chosen — migration 091 growth_trial_posts.pick_source, ranking unchanged, growth-006, 2026-11-24; #163 LinkedIn per-post numbers keep the highest export value + its range — migration 090 apply_linkedin_post_metrics, analytics-002, 2026-11-24; #162 article pages: Keep reading (4 related) + inline save, seo-002, 2026-11-23; #161 Growth OS → 🧪 December Trial + trial analytics, migration 089 growth_trial_posts / record_trial_post, Daily Posts records nothing Dec 1–31, growth-005, 2026-11-23; #160 robots.txt blocks meta-webindexer + ShapBot — bot surge 11-15..17, analytics-001, 2026-11-17; #159 every Claude call on claude-sonnet-5-5 — Roi, no re-measure; expect ~1.46x tokens, ai-001, 2026-11-06; #158 Growth OS relevance scoring runs as job `score` of enrich-articles.yml after enrichment — panel scoring had timed out on every batch since 10-14, 338/338 backfilled, growth-004, 2026-11-06; #157 next 16.3.8 → 16.4.3, zod + happy-dom patched — scan 2026-10-29 critical advisories, sec-002, 2026-11-01; #156 Google Search Console → Admin → Analytics → Google Search — migration 088, search-console.yml daily 05:00 UTC, 30-day backfill done, analytics-001, 2026-10-31; #155 anon-key writer scripts + day-one CSV importer removed, scripts-001, 2026-10-24; #154 facebookexternalhit on / → static /link-preview (next.config.ts beforeFiles rewrite, lib/metaPreview.ts), perf-001, 2026-10-23; #153 useAuth refreshes once per real sign-in (lib/auth/signInRefresh.ts) — was ~46 server renders per signed-in home load, analytics-001, 2026-10-22; #152 no prefetch on links to /privacy /terms /library /profile /admin/reports, analytics-001, 2026-10-22; #151 "touched today" on the Israel day + ranking tests, growth-003, 2026-10-22; #150 passed-over recommendations rest 14 days (lib/growth/passedOver.ts), panel reachable after the day's article is set, growth-003, 2026-10-21; #149 no prefetch on repeated article links — stream, saved-this-week, ArticleCard, Grove, analytics-001, 2026-10-21; Vercel missed the push → production deployed via the API on Roi's go-ahead; #148 component tests for the consent prompts — happy-dom dev dependency, analytics-001, 2026-10-20; #147 unused FollowTagButton / useFollowedTags removed, 2026-10-20; #146 consent prompts re-check when the signed-in user changes (watchSignedInUser → lib/auth/userWatcher.ts), 2026-10-20; #145 migration 087 — the daily purge removes pending durations > 1 day, 2026-10-20; #144 one user lookup per signed-in page + dashboard footnote, 2026-10-20; #140 auth friction — failed email links explained, reset works cross-browser with the token_hash template, verify-email signed out, signup fixes, analytics-001, 2026-10-19; #143 migration 086 — 356 suspected_fleet + 1,372 suspected_datacenter older rows, 2026-10-19; #142 Analytics hides signed-out likely-automated views by default (switch ?automated=include), six readers paged, 2026-10-19; #141 migration 085 — pre-#139 leave-beacon rows merged into their views, analytics-001, 2026-10-18; #139 one page_views row per view (client view_id, visible-time duration), traffic_class estimate (datacenter ranges), hashed Upstash keys, admin analytics reads paged + fail on error, migration 084, analytics-001, 2026-10-17; #138 scan advisories cleared — source-map-js 1.2.2, braces acknowledged — and the scan reads its
@@ -19,7 +19,7 @@ Routine: `docs/harness/README.md` on `main`. Pre-harness primer (frozen): root `
   the lock only with `init.sh lock <item> --agent …` / `init.sh unlock "<message>"` (D12), never by hand
 - **Standard verification:** `docs/harness/init.sh check [--item <id>]` (now incl. `npm run test:unit`, hard RED); build
   reads production Supabase (read-only); never Playwright as a baseline
-- **Vercel plan: Pro since 2026-12-03** (Roi — a bot attack paused the Hobby site). Budget "All Metered Resources" $20, alerts 50/75/100 %, pause at 100 % (Roi to decide keep / raise / alerts only). perf-002 (#170): share-image crawl denied at the firewall; LEFT: 12 h log after 52ccf08. Bot Protection = Challenge since 2026-12-04 14:51 UTC (sec-005, #171 bypass header in CI); watch the 02:00 UTC analysis agent, Thu scan, Fri digest; Roi: one Admin digest dry run.
+- **Vercel plan: Pro since 2026-12-03** (Roi — a bot attack paused the Hobby site). Budget "All Metered Resources" $20, alerts 50/75/100 %, pause at 100 % (Roi to decide keep / raise / alerts only). perf-002 (#170) complete 2026-12-09: share-image renders 4,438 / 12 h → 0 / 12 h; whole site 0.8 CPU-min / 12 h. Bot Protection = Challenge since 2026-12-04 14:51 UTC (sec-005, #171 bypass header in CI); watch the 02:00 UTC analysis agent, Thu scan, Fri digest; Roi: one Admin digest dry run.
 - **Vercel CPU (perf-001, 2026-10-14):** Hobby Fluid Active CPU was 4h 50m / 4h (30 days). #136: the proxy runs only
   with `sb-<ref>-auth-token` or its `.0` chunk. Watch the usage chart 2026-10-15..17 (proxy row down, < ~8 min/day);
   if not enough → option B (article ISR). PR rule: drafts until done, ready once, never re-run a passing suite.
@@ -236,6 +236,23 @@ works today was spot-checked in the code on 2026-10-05.
 (Newest first — only the latest 5 are kept here (D11); every entry, older ones included, is in
 `session-log.md`, which is never trimmed.)
 
+### Session 20261209-1122-claude-b843 · 2026-12-09 · Claude Code · perf-002 step 3 (verified; item complete)
+- Goal: Roi — "where are we at?" → "go" (perf-002 step 3, the 12 h log check).
+- Completed: read-only log check with `vercel logs` (production). No code change.
+- Start state: main efd5dda; lock free; Bot Protection Challenge since 2026-12-04 14:51 UTC (sec-005).
+- Verification: function invocations 12-08 22:00 → 12-09 10:00 UTC: 692, 0.8 CPU-min, 0 share-image renders (12-03
+  baseline: 4,438 / 12 h). Share-image requests Dec 5 → 9: 996 — 869 challenged (Bot Protection), 91 denied (vercel.json),
+  36 served to Facebook / Googlebot-Image / LinkedIn / WhatsApp / Google Messages / X / Telegram (32 renders in 4.4 days).
+  sec-005 since the switch: Fri digest 12-04 18:30 sent 24; analysis agent 12-04..08, daily smoke 12-05..08 all green;
+  firewall 25 h: 7.9k allow, 1.7k challenge (77 solved, 13 failed), 126 deny, 7 preview-bot bypass.
+- Review: none (tier 0 — read-only check, state only).
+- Commits / PR: state only.
+- Pending Roi approvals: Admin digest dry run (sec-005, the one path not yet seen under Challenge).
+- Known risks / unresolved: Thu 2026-12-10 security scan = first under Challenge. Article pages still render per visit
+  (370 / 12 h, cookies() keeps them dynamic) — small now (32 CPU-s / 12 h).
+- Lesson: `vercel logs requests -q 'requestPath:*x*'` (wildcards, no quotes) filters server-side; a quoted value returns 0.
+- Next best step: check Thu's security scan; Roi's digest dry run; then analytics-004 live tagging / eslint-config-next 16.4.x.
+
 ### Session 20261204-1030-claude-931f · 2026-12-04 · Claude Code · sec-005 (merged; Challenge live, 3 scheduled callers left to watch)
 - Goal: Roi — "yes to challange" (Bot Protection Log → Challenge), "keep 20$", "keep for hobby"; "merge when green, dashboard approved"; "merge".
 - Completed: #171 → efd5dda: every automated production call sends x-vercel-protection-bypass (digest / analysis agent /
@@ -330,25 +347,4 @@ works today was spot-checked in the code on 2026-10-05.
 - Lesson: npm audit lags GitHub advisories — read the vendor repo's security advisories (gh api
   repos/<org>/<repo>/security-advisories) when an announcement names fixed versions.
 - Next best step: sec-004 next 16.4.3 → 16.4.6 (+ triage cross-spawn / ws); confirm analytics-004 live tagging.
-
-### Session 20261129-1423-claude-cebe · 2026-11-29 → 12-02 · Claude Code · analytics-004 (merged)
-- Goal: Roi — "we have another surge of bots that are mislabled"; then "yes, open analytics-004".
-- Completed: read-only pull — Nov 28–29 864 untagged signed-out views from 855 IPs: 726 desktop Chrome 118–120 /
-  Firefox 120–121 (residential-proxy fleet, no referrer), 58 Lightpanda. #167 → 1423afe: lib/analytics/staleBrowser.ts
-  (desktop Chrome/Firefox ≤ 133 → 'suspected_fleet', hosting range wins) in the page-view, event and search writers;
-  Lightpanda in detectBotName; migration 093 re-labelled rows 2026-11-18 → 12-02 06:46 UTC (lightpanda 110,
-  suspected_fleet 1,278; ids in analytics_maintenance_log); CLAUDE.md + supabase/CLAUDE.md.
-- Start state: main fa50ec5; branch fix/analytics-004-stale-browser-fleet.
-- Verification: 10 unit tests; init.sh check GREEN (one build flake re-run); 093 pushed on Roi's "push"; schema
-  snapshot unchanged; smoke green on 9c1c808; production /api/version = 1423afe 06:59 UTC, health 200s; 0 untagged
-  stale rows between the cutoff and the deploy.
-- Review: Codex · tier 2 · plan 2 rounds (r1: cutoff by release calendar → FIXED 133; ::int overflow → 1–4 digit
-  guard) · code 1 round (BLOCKING none; NB text-only SQL tests, CI replay covers the empty DB).
-- Commits / PR: #167 merged on Roi's "Merge when green".
-- Pending Roi approvals: optional Vercel Firewall challenge for Lightpanda / stale UAs.
-- Known risks / unresolved: ~1% of signed-out Google arrivals (legacy desktops) hidden by default — accepted; the
-  number is fixed, review by 2027-06-01. Live tagging not yet seen (no views after the deploy at 07:00 UTC).
-- Lesson: the fleet kept coming while the PR waited (73 / 879 estimated → 110 / 1,278 at push) — set a retro
-  migration's cutoff at push time, never at the investigation time.
-- Next best step: confirm live tagging after the next burst; check a December trial row has pick_source.
 

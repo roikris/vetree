@@ -1336,3 +1336,19 @@ Newest at the bottom. The same entries (latest few) appear in primer.md → Rece
 - The entry above was pushed in state commit 1a52a90 before `init.sh unlock`, so unlock refused (log did not grow). This
   note is the appended text unlock needs; no earlier entry changed. Lesson: leave the handoff edits uncommitted — unlock
   publishes them together with the lock release.
+### Session 20261209-1122-claude-b843 · 2026-12-09 · Claude Code · perf-002 step 3 (verified; item complete)
+- Goal: Roi — "where are we at?" → "go" (perf-002 step 3, the 12 h log check).
+- Completed: read-only log check with `vercel logs` (production). No code change.
+- Start state: main efd5dda; lock free; Bot Protection Challenge since 2026-12-04 14:51 UTC (sec-005).
+- Verification: function invocations 12-08 22:00 → 12-09 10:00 UTC: 692, 0.8 CPU-min, 0 share-image renders (12-03
+  baseline: 4,438 / 12 h). Share-image requests Dec 5 → 9: 996 — 869 challenged (Bot Protection), 91 denied (vercel.json),
+  36 served to Facebook / Googlebot-Image / LinkedIn / WhatsApp / Google Messages / X / Telegram (32 renders in 4.4 days).
+  sec-005 since the switch: Fri digest 12-04 18:30 sent 24; analysis agent 12-04..08, daily smoke 12-05..08 all green;
+  firewall 25 h: 7.9k allow, 1.7k challenge (77 solved, 13 failed), 126 deny, 7 preview-bot bypass.
+- Review: none (tier 0 — read-only check, state only).
+- Commits / PR: state only.
+- Pending Roi approvals: Admin digest dry run (sec-005, the one path not yet seen under Challenge).
+- Known risks / unresolved: Thu 2026-12-10 security scan = first under Challenge. Article pages still render per visit
+  (370 / 12 h, cookies() keeps them dynamic) — small now (32 CPU-s / 12 h).
+- Lesson: `vercel logs requests -q 'requestPath:*x*'` (wildcards, no quotes) filters server-side; a quoted value returns 0.
+- Next best step: check Thu's security scan; Roi's digest dry run; then analytics-004 live tagging / eslint-config-next 16.4.x.
