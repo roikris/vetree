@@ -1352,3 +1352,19 @@ Newest at the bottom. The same entries (latest few) appear in primer.md → Rece
   (370 / 12 h, cookies() keeps them dynamic) — small now (32 CPU-s / 12 h).
 - Lesson: `vercel logs requests -q 'requestPath:*x*'` (wildcards, no quotes) filters server-side; a quoted value returns 0.
 - Next best step: check Thu's security scan; Roi's digest dry run; then analytics-004 live tagging / eslint-config-next 16.4.x.
+### Session 20261209-1127-claude-11cc · 2026-12-09 · Claude Code · analytics-004 live-tagging check (confirmed; new fleet found)
+- Goal: Roi — "next" → analytics-004's open step (live tagging after the next fleet burst).
+- Completed: read-only SQL on production page_views 11-28..12-09. No code change.
+- Start state: main efd5dda.
+- Verification: after the #167 deploy the stale-browser fleet was tagged live (suspected_fleet 118 on 12-02, 22 on 12-03;
+  Lightpanda 16 / 4); 0 untagged stale desktop browsers on any day; since Bot Protection Challenge fleet 0-2/day.
+- Review: none (tier 0 — read-only, state only).
+- Commits / PR: state only.
+- Pending Roi approvals: what to do about the aocr.org referrer-spam fleet (firewall deny on Referer and/or analytics
+  tagging + backfill migration).
+- Known risks / unresolved: NEW fleet — referrer https://www.aocr.org/, from 2026-12-04 11:14 UTC, 2,996 views to 12-09
+  (12-05: 2,455), one view per IP (~2,900 IPs, US), desktop Windows Chrome 146 (current — the stale rule can't see it),
+  article pages, ~no duration, 0 signed in; passes Bot Protection Challenge (runs JS). Untagged → Admin Analytics counts
+  it as signed-out people (12-05 shows 2,509).
+- Lesson: Challenge stops non-JS bots and old headless fleets, not a current-Chrome residential fleet; watch referrers.
+- Next best step: Roi's call on analytics-005 (aocr.org fleet).

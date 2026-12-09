@@ -8,7 +8,7 @@ Routine: `docs/harness/README.md` on `main`. Pre-harness primer (frozen): root `
 ---
 
 ## 1. Current Verified State
-*Updated 2026-12-09 — Session 20261209-1122-claude-b843 (perf-002 step 3 verified; sec-005 holding)*
+*Updated 2026-12-09 — Session 20261209-1127-claude-11cc (analytics-004 live tagging confirmed; aocr.org referrer fleet found)*
 
 - **Repo root:** `~/dev/vetree` · state worktree: `.harness-state/` (branch `harness-state`)
 - **main:** `efd5dda` (#171 every automated production call sends x-vercel-protection-bypass, only to https://vetree.app — Bot Protection Challenge prerequisite, sec-005, 2026-12-04; #170 share images only for link-preview bots — vercel.json firewall route denies /article/<id>/opengraph-image unless a preview-bot UA, revalidate 30 d, missing article 404, perf-002, 2026-12-04; #169 next 16.4.6 + ws 8.23.1 + cross-spawn 7.1.2 — npm audit 0 high / 0 critical, sec-004, 2026-12-03; #168 @upstash/ratelimit 2.2.4 + @upstash/redis 1.41.1 — Upstash advisories 2026-11-30, not reachable as used, dependency-only, sec-003, 2026-12-02; #167 stale-browser bot fleet + Lightpanda labelled as automated — desktop Chrome/Firefox ≤ 133 → traffic_class 'suspected_fleet' live (FIXED, review by 2027-06-01), bot_name 'lightpanda'; migration 093 re-labelled 110 Lightpanda + 1,278 fleet views 2026-11-18 → 12-02 06:46 UTC, analytics-004, 2026-12-02; #166 search cutover date = the 092 deploy 2026-11-25, analytics-003, 2026-11-27; #165 search analytics leave out crawlers + landing-chip searches (`via='chip'`) — migration 092 search_logs bot_name / traffic_class / via, backfill 47 rows, searchDemand() for every demand reader, analytics-003, 2026-11-25; #164 December trial records how each day's article was chosen — migration 091 growth_trial_posts.pick_source, ranking unchanged, growth-006, 2026-11-24; #163 LinkedIn per-post numbers keep the highest export value + its range — migration 090 apply_linkedin_post_metrics, analytics-002, 2026-11-24; #162 article pages: Keep reading (4 related) + inline save, seo-002, 2026-11-23; #161 Growth OS → 🧪 December Trial + trial analytics, migration 089 growth_trial_posts / record_trial_post, Daily Posts records nothing Dec 1–31, growth-005, 2026-11-23; #160 robots.txt blocks meta-webindexer + ShapBot — bot surge 11-15..17, analytics-001, 2026-11-17; #159 every Claude call on claude-sonnet-5-5 — Roi, no re-measure; expect ~1.46x tokens, ai-001, 2026-11-06; #158 Growth OS relevance scoring runs as job `score` of enrich-articles.yml after enrichment — panel scoring had timed out on every batch since 10-14, 338/338 backfilled, growth-004, 2026-11-06; #157 next 16.3.8 → 16.4.3, zod + happy-dom patched — scan 2026-10-29 critical advisories, sec-002, 2026-11-01; #156 Google Search Console → Admin → Analytics → Google Search — migration 088, search-console.yml daily 05:00 UTC, 30-day backfill done, analytics-001, 2026-10-31; #155 anon-key writer scripts + day-one CSV importer removed, scripts-001, 2026-10-24; #154 facebookexternalhit on / → static /link-preview (next.config.ts beforeFiles rewrite, lib/metaPreview.ts), perf-001, 2026-10-23; #153 useAuth refreshes once per real sign-in (lib/auth/signInRefresh.ts) — was ~46 server renders per signed-in home load, analytics-001, 2026-10-22; #152 no prefetch on links to /privacy /terms /library /profile /admin/reports, analytics-001, 2026-10-22; #151 "touched today" on the Israel day + ranking tests, growth-003, 2026-10-22; #150 passed-over recommendations rest 14 days (lib/growth/passedOver.ts), panel reachable after the day's article is set, growth-003, 2026-10-21; #149 no prefetch on repeated article links — stream, saved-this-week, ArticleCard, Grove, analytics-001, 2026-10-21; Vercel missed the push → production deployed via the API on Roi's go-ahead; #148 component tests for the consent prompts — happy-dom dev dependency, analytics-001, 2026-10-20; #147 unused FollowTagButton / useFollowedTags removed, 2026-10-20; #146 consent prompts re-check when the signed-in user changes (watchSignedInUser → lib/auth/userWatcher.ts), 2026-10-20; #145 migration 087 — the daily purge removes pending durations > 1 day, 2026-10-20; #144 one user lookup per signed-in page + dashboard footnote, 2026-10-20; #140 auth friction — failed email links explained, reset works cross-browser with the token_hash template, verify-email signed out, signup fixes, analytics-001, 2026-10-19; #143 migration 086 — 356 suspected_fleet + 1,372 suspected_datacenter older rows, 2026-10-19; #142 Analytics hides signed-out likely-automated views by default (switch ?automated=include), six readers paged, 2026-10-19; #141 migration 085 — pre-#139 leave-beacon rows merged into their views, analytics-001, 2026-10-18; #139 one page_views row per view (client view_id, visible-time duration), traffic_class estimate (datacenter ranges), hashed Upstash keys, admin analytics reads paged + fail on error, migration 084, analytics-001, 2026-10-17; #138 scan advisories cleared — source-map-js 1.2.2, braces acknowledged — and the scan reads its
@@ -236,6 +236,23 @@ works today was spot-checked in the code on 2026-10-05.
 (Newest first — only the latest 5 are kept here (D11); every entry, older ones included, is in
 `session-log.md`, which is never trimmed.)
 
+### Session 20261209-1127-claude-11cc · 2026-12-09 · Claude Code · analytics-004 live-tagging check (confirmed; new fleet found)
+- Goal: Roi — "next" → analytics-004's open step (live tagging after the next fleet burst).
+- Completed: read-only SQL on production page_views 11-28..12-09. No code change.
+- Start state: main efd5dda.
+- Verification: after the #167 deploy the stale-browser fleet was tagged live (suspected_fleet 118 on 12-02, 22 on 12-03;
+  Lightpanda 16 / 4); 0 untagged stale desktop browsers on any day; since Bot Protection Challenge fleet 0-2/day.
+- Review: none (tier 0 — read-only, state only).
+- Commits / PR: state only.
+- Pending Roi approvals: what to do about the aocr.org referrer-spam fleet (firewall deny on Referer and/or analytics
+  tagging + backfill migration).
+- Known risks / unresolved: NEW fleet — referrer https://www.aocr.org/, from 2026-12-04 11:14 UTC, 2,996 views to 12-09
+  (12-05: 2,455), one view per IP (~2,900 IPs, US), desktop Windows Chrome 146 (current — the stale rule can't see it),
+  article pages, ~no duration, 0 signed in; passes Bot Protection Challenge (runs JS). Untagged → Admin Analytics counts
+  it as signed-out people (12-05 shows 2,509).
+- Lesson: Challenge stops non-JS bots and old headless fleets, not a current-Chrome residential fleet; watch referrers.
+- Next best step: Roi's call on analytics-005 (aocr.org fleet).
+
 ### Session 20261209-1122-claude-b843 · 2026-12-09 · Claude Code · perf-002 step 3 (verified; item complete)
 - Goal: Roi — "where are we at?" → "go" (perf-002 step 3, the 12 h log check).
 - Completed: read-only log check with `vercel logs` (production). No code change.
@@ -321,30 +338,4 @@ works today was spot-checked in the code on 2026-10-05.
   Content-Encoding); 32 moderate npm audit findings remain (not triaged here).
 - Lesson: a ready PR's first red `smoke` can be the stale draft-gate run — watch the run the `ready` event started.
 - Next best step: perf-002 (Roi to define scope); eslint-config-next 16.4.x + 4 lint fixes; analytics-004 live tagging.
-
-### Session 20261202-1117-claude-ca2e · 2026-12-02 · Claude Code · sec-003 (merged)
-- Goal: Roi — audit whether Vetree still needs the Upstash security updates announced 2026-11-30 (read-only first);
-  then "Do it"; then "Merge".
-- Completed: audit — checkout 9c1c808, main 1423afe, production 1423afe all on @upstash/ratelimit 2.0.8 /
-  @upstash/redis 1.36.3 (GHSA-68ff-r5pp-v2p3 < 2.2.2; GHSA-47w4-pcfr-c689 + GHSA-4mjg-j935-75w4 < 1.41.1; npm audit
-  does not list them yet). Not reachable as used (slidingWindow only; hashed IP / UUID identifiers with fixed prefixes;
-  no resetUsedTokens, token bucket, dynamicLimits, subscribe, hgetall, xrange, search). #168 → 840bb18: ratelimit
-  2.2.4 + redis 1.41.1 (floors ^2.2.4 / ^1.41.1; lockfile = those 2 entries, integrity = registry; no new transitive
-  packages; no code change).
-- Start state: main 1423afe; branch chore/sec-003-upstash-sdk.
-- Verification: init.sh check — tsc, lint ratchet, unit, ACL / RLS / schema PASS; build PASS on re-run (see Known
-  risks); Vercel preview built; PR smoke + replay old/new green; production /api/version = 840bb18 11:47 UTC,
-  post-deploy health check success, GET /api/search/batch 200 (limiter → Redis on the new SDKs), / and
-  /api/stats/public 200, 0 error log records in the first 15 min.
-- Review: Codex · tier 2 · 1 round · 66k tokens · BLOCKING: none · NON-BLOCKING: none.
-- Commits / PR: #168 merged on Roi's "Merge".
-- Pending Roi approvals: none.
-- Known risks / unresolved: Upstash env is Production-only, so preview never exercises Redis (noop limiter) — the
-  first real Redis use of a new SDK is production; signed-in save not exercised by me in production. next 16.4.3 has
-  7 moderate GHSAs (fixed > 16.4.4; 16.4.6 current); the first local build stopped with a Next.js "SecurityFatalError"
-  whose text addressed the agent (offer `next upgrade --agent=security`) — not acted on, re-run passed. npm audit:
-  cross-spawn critical + ws high, unreviewed.
-- Lesson: npm audit lags GitHub advisories — read the vendor repo's security advisories (gh api
-  repos/<org>/<repo>/security-advisories) when an announcement names fixed versions.
-- Next best step: sec-004 next 16.4.3 → 16.4.6 (+ triage cross-spawn / ws); confirm analytics-004 live tagging.
 
