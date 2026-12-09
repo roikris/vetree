@@ -533,7 +533,7 @@ excluded, crawlers (`bot_name`) excluded.
   returning signed-out visitors always apply `LIKELY_HUMAN_OR`; search snapshots go through `searchDemand()`;
   page-view MAU snapshots still count `traffic_class` rows
 - **Referrer-spam fleet (analytics-005, Roi 2026-12-09):** from 2026-12-04 ~3,000 signed-out views with referrer
-  `https://www.aocr.org/` (one per IP, desktop Chrome 146) matched no label and kept arriving under Bot Protection
+  `https://www.aocr.org/` (about one view per IP, mostly desktop Chrome 146 with a few Chrome 102) matched no label and kept arriving under Bot Protection
   Challenge. A Vercel Firewall custom rule denies any HTTP Referer containing `aocr.org`; migration 094 labelled the
   2026-12-04 → 12-09 rows `suspected_fleet` (ids in analytics_maintenance_log, reversible). No live code tag: the tracker
   stores `document.referrer`, not the header, so watch for new rows with that referrer. A new spam referrer → the same
