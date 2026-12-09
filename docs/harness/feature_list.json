@@ -2538,6 +2538,48 @@
       "wip_sha": null,
       "expected_failures": [],
       "notes": "LEFT: Roi clicks Admin digest dry run (trigger-digest with bypass header); 02:00 UTC analysis-agent run (first scheduled caller under Challenge); Thu security scan, Fri digest. Rollback: vercel firewall managed-rulesets update bot-protection --action log + rules remove 'Preview bots skip Bot Protection' + publish (pre-change config: scratchpad firewall-before-sec005.json). Codex NON-BLOCKING r3: global-setup log line wording ('nothing to bypass')."
+    },
+    {
+      "id": "analytics-005",
+      "priority": 1,
+      "area": "analytics",
+      "type": "fix",
+      "title": "aocr.org referrer-spam fleet: firewall deny + label its ~3,000 page views as automated",
+      "user_visible_behavior": "Admin Analytics stops counting the fleet as signed-out people (Include likely automated shows them)",
+      "status": "in_progress",
+      "verification": [
+        {
+          "step": "Firewall: deny Referer containing aocr.org (Roi 'Both', 2026-12-09) -> 403 for Chrome+aocr, 429 challenge without",
+          "target": "production",
+          "db_reads": "none",
+          "db_writes": "none",
+          "paid_calls": false
+        },
+        {
+          "step": "Migration 094: page_views signed out, untagged, referrer = https://www.aocr.org/ -> traffic_class suspected_fleet, ids in analytics_maintenance_log (reversible) -> Codex tier 2 -> PR green -> Roi's yes for db push",
+          "target": "production",
+          "db_reads": "page_views",
+          "db_writes": "page_views.traffic_class, analytics_maintenance_log",
+          "paid_calls": false
+        },
+        {
+          "step": "After push: 0 untagged aocr rows; Admin Analytics 12-05 signed-out views back to ~100",
+          "target": "production",
+          "db_reads": "page_views",
+          "db_writes": "none",
+          "paid_calls": false
+        }
+      ],
+      "evidence": [
+        "Firewall rule 'Block aocr.org referrer fleet' published 2026-12-09 11:35:29 UTC: Chrome146 + Referer aocr.org -> 403 deny; without -> 429 challenge",
+        "Production read 2026-12-09: 2,996 aocr rows 12-04 11:14 -> 12-09 02:16 UTC, 2,994 untagged, 0 signed in, all exact referrer https://www.aocr.org/; same IPs: 0 other page views, 0 searches"
+      ],
+      "branch": "fix/analytics-005-aocr-fleet",
+      "pr": null,
+      "head_sha": null,
+      "wip_sha": null,
+      "expected_failures": [],
+      "notes": "Roi 2026-12-09 'Both (Recommended)'. Firewall rule sits after the preview-bot bypass (a preview-bot UA with the aocr referer still passes; the fleet uses Chrome UAs). No live code tag: the firewall stops these requests before any page or beacon."
     }
   ]
 }
