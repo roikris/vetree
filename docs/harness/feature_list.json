@@ -2546,7 +2546,7 @@
       "type": "fix",
       "title": "aocr.org referrer-spam fleet: firewall deny + label its ~3,000 page views as automated",
       "user_visible_behavior": "Admin Analytics stops counting the fleet as signed-out people (Include likely automated shows them)",
-      "status": "passing",
+      "status": "merged",
       "verification": [
         {
           "step": "Firewall: deny Referer containing aocr.org (Roi 'Both', 2026-12-09) -> 403 for Chrome+aocr, 429 challenge without",
@@ -2574,11 +2574,12 @@
         "Firewall rule 'Block aocr.org referrer fleet' published 2026-12-09 11:35:29 UTC: Chrome146 + Referer aocr.org -> 403 deny; without -> 429 challenge",
         "Production read 2026-12-09: 2,996 aocr rows 12-04 11:14 -> 12-09 02:16 UTC, 2,994 untagged, 0 signed in, all exact referrer https://www.aocr.org/; same IPs: 0 other page views, 0 searches",
         "Codex gpt-6.2-astra high: r1 BLOCKING none (NON-BLOCKING: fixed date bounds, ids from UPDATE RETURNING + guarded undo, precise wording -> all applied); r2 BLOCKING none (one wording -> applied)",
-        "#172: build green; PR checks green incl. replay (094 applies on an empty DB) and smoke"
+        "#172: build green; PR checks green incl. replay (094 applies on an empty DB) and smoke",
+        "Roi \"yes on both\" 2026-12-09: db push applied 094; production: 0 untagged aocr rows, 2,996 suspected_fleet, log fleet 2,994, 0 aocr rows after the rule, 12-05 signed-out human views 56; #172 merged 21da23d"
       ],
       "branch": "fix/analytics-005-aocr-fleet",
       "pr": 172,
-      "head_sha": "11fb102",
+      "head_sha": "21da23d",
       "wip_sha": null,
       "expected_failures": [],
       "notes": "Roi 2026-12-09 'Both (Recommended)'. Firewall rule sits after the preview-bot bypass (a preview-bot UA with the aocr referer still passes; the fleet uses Chrome UAs). No live code tag: the firewall stops these requests before any page or beacon."

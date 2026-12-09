@@ -1368,3 +1368,23 @@ Newest at the bottom. The same entries (latest few) appear in primer.md → Rece
   it as signed-out people (12-05 shows 2,509).
 - Lesson: Challenge stops non-JS bots and old headless fleets, not a current-Chrome residential fleet; watch referrers.
 - Next best step: Roi's call on analytics-005 (aocr.org fleet).
+### Session 20261209-1136-claude-f59a · 2026-12-09 · Claude Code · analytics-005 (merged; aocr.org fleet blocked + labelled)
+- Goal: Roi — "Both (Recommended)" for the aocr.org referrer-spam fleet: firewall deny + label its views; then "yes on both" (db push + merge).
+- Completed: Vercel Firewall rule "Block aocr.org referrer fleet" (deny Referer containing aocr.org), published 11:35:29 UTC.
+  #172 → 21da23d: migration 094 labels signed-out untagged page_views with referrer https://www.aocr.org/ from
+  2026-12-04 to the rule's publish time as suspected_fleet (ids in analytics_maintenance_log, guarded undo); CLAUDE.md
+  Metrics bullet "Referrer-spam fleet". db push applied 094 on Roi's yes.
+- Start state: main efd5dda; lock free.
+- Verification: firewall — Chrome 146 + aocr Referer → 403, without → 429 challenge. After push (production SQL):
+  0 untagged aocr rows, 2,996 suspected_fleet (2,994 by 094 + 2 already tagged live by the stale-browser rule), log
+  fleet = 2,994, 0 aocr rows after the rule; 12-05 signed-out human views now 56 (was 2,509 with the fleet).
+- Review: Codex gpt-6.2-astra, tier 2 high: r1 BLOCKING none (fixed date bounds, ids from UPDATE RETURNING, guarded
+  undo, wording — applied); r2 BLOCKING none (one wording — applied).
+- Commits / PR: #172 squash-merged 21da23d on Roi's word; PR checks green incl. replay new/old and smoke.
+- Pending Roi approvals: Admin digest dry run (sec-005).
+- Known risks / unresolved: no live code tag for this referrer (tracker stores document.referrer) — new aocr rows would
+  mean the fleet got past the rule. The deny rule sits after the preview-bot bypass (a preview-bot UA + aocr Referer passes).
+  Thu 2026-12-10 security scan = first under Challenge.
+- Lesson: auto mode refused `gh pr merge --delete-branch` chained with other commands; the plain `gh pr merge 172 --squash`
+  on Roi's explicit word went through.
+- Next best step: Thu scan check; Roi's digest dry run; then eslint-config-next 16.4.x / npm audit moderate triage.
