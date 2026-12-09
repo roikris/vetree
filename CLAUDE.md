@@ -532,6 +532,11 @@ excluded, crawlers (`bot_name`) excluded.
   **review by 2027-06-01** with a fresh false-positive test. Downstream: "Our visits from Google" (Google Search) and
   returning signed-out visitors always apply `LIKELY_HUMAN_OR`; search snapshots go through `searchDemand()`;
   page-view MAU snapshots still count `traffic_class` rows
+- **Referrer-spam fleet (analytics-005, Roi 2026-12-09):** from 2026-12-04 a current-Chrome residential fleet with
+  referrer `https://www.aocr.org/` (~3,000 signed-out views, one per IP) passed every label and Bot Protection's
+  challenge. A Vercel Firewall custom rule denies any Referer containing `aocr.org`; migration 094 labelled the recorded
+  rows `suspected_fleet` (ids in analytics_maintenance_log, reversible). No live code tag — the firewall stops the
+  requests before any page. A new spam referrer → the same two steps (firewall rule + a backfill like 094)
 - Cohorts were 5–25 accounts on 2026-10-04: read percentages as direction, not trend
 - User Retention's "7/30-day retention" = users active in the window ÷ ALL registered users (not cohort retention);
   its windows include today, so they span 8 / 31 UTC dates
