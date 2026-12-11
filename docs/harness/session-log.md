@@ -1388,3 +1388,17 @@ Newest at the bottom. The same entries (latest few) appear in primer.md → Rece
 - Lesson: auto mode refused `gh pr merge --delete-branch` chained with other commands; the plain `gh pr merge 172 --squash`
   on Roi's explicit word went through.
 - Next best step: Thu scan check; Roi's digest dry run; then eslint-config-next 16.4.x / npm audit moderate triage.
+### Session 20261211-1243-claude-379a · 2026-12-11 · Claude Code · sec-005 / analytics-005 follow-up checks (verified)
+- Goal: Roi — "can we continue?" → the open follow-ups: first security scan under Challenge, aocr.org rows after the rule.
+- Completed: read-only checks (gh run list, production SQL). No code change.
+- Start state: main 21da23d; lock free.
+- Verification: security-agent scheduled run 2026-12-11 09:29 UTC success; security_reports row 09:29:40 (scheduled,
+  clean, 0 findings) — the scan reached production through Bot Protection Challenge. analysis-agent 12-09/12-10, daily
+  smoke 12-09/12-10 success. page_views with an aocr.org referrer since the rule (12-09 11:35 UTC): 0. Signed-out
+  views 12-09: 68 human / 7 automated; 12-10: 72 / 0; external referrers since the rule: Google 61, others 1 each.
+- Review: none (tier 0 — read-only, state only).
+- Commits / PR: state only.
+- Pending Roi approvals: Admin digest dry run (sec-005 — Fri 12-11 10:00 UTC digest is the scheduled counterpart).
+- Known risks / unresolved: none new.
+- Lesson: the Thursday scan's scheduled start drifts (12-04 09:50, 12-11 09:29 UTC the day after) — check by report row, not by Thursday evening.
+- Next best step: confirm today's Friday digest run; then eslint-config-next 16.4.x + lint fixes, or the moderate npm audit triage.
