@@ -9,7 +9,7 @@ import { unstable_cache } from 'next/cache'
  * 54 failed visible-count refreshes + 20 new-this-week failures a day), and each failure was retried by the next
  * request. Cached 10 minutes under one fixed key; a failed read is thrown, so Next keeps the last good value.
  */
-const STATS_STALE_MS = 60 * 60 * 1000   // the job runs every 10 min: a row older than 1 h means it stopped
+const STATS_STALE_MS = 60 * 60 * 1000   // the job runs every 10 min: a row older than 1 h = no refresh succeeded in over an hour
 
 export type PublicArticleStats = { visibleCount: number; newThisWeek: number; refreshedAt: string }
 
@@ -63,7 +63,7 @@ export async function getNewThisWeekCount(): Promise<number | null> {
   const n = freshNewThisWeek(stats, Date.now())
   // May be a stale cache entry served while Next refreshes it in the background (idle hour): check refreshed_at
   // in the table before suspecting the pg_cron job
-  if (n == null) console.warn(`[publicStats] served public_article_stats snapshot is over 1 h old (refreshed_at ${stats.refreshedAt})`)
+  if (n == null) console.warn(`[publicStats] served public_article_stats snapshot is over 1 h old or has an unreadable refreshed_at (refreshed_at ${stats.refreshedAt})`)
   return n
 }
 

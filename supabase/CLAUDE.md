@@ -555,7 +555,7 @@ SELECT, INSERT, DELETE on the data tables, SELECT, INSERT, UPDATE on import_days
 | refreshed_at | timestamptz |
 Recomputed every 10 minutes by `refresh_public_article_stats()` (pg_cron job `refresh-public-article-stats`, as
 postgres). anon SELECT (policy "Public read"), service_role SELECT; nobody else writes it. A row older than 1 h means
-the job stopped. A served snapshot over 1 h old (possibly just a stale cache entry after an idle hour, refreshed in
+no refresh has succeeded in over an hour. A served snapshot over 1 h old (possibly just a stale cache entry after an idle hour, refreshed in
 the background) hides "new this week" for that request and logs `[publicStats] … over 1 h old`; check
 `refreshed_at` in the table before suspecting the job.
 
