@@ -15,15 +15,15 @@ const getPublicStats = unstable_cache(async () => {
     process.env.SUPABASE_SERVICE_ROLE_KEY!
   )
 
-  // Publicly visible articles (the public article filter, supabase/CLAUDE.md)
-  const { count: articlesCount, error: articlesError } = await supabase
-    .from('articles')
-    .select('*', { count: 'exact', head: true })
-    .eq('needs_enrichment', false)
-    .not('summary', 'is', null)
-    .not('clinical_bottom_line', 'is', null)
-    .or('quarantined.is.null,quarantined.eq.false')
+  // Publicly visible articles (the public article filter, supabase/CLAUDE.md), precomputed every 10 minutes
+  // (public_article_stats, migration 095 — perf-003): a primary-key read instead of a count over every article
+  const { data: stats, error: articlesError } = await supabase
+    .from('public_article_stats')
+    .select('visible_count')
+    .eq('id', 1)
+    .maybeSingle()
   if (articlesError) throw new Error(`articles count: ${articlesError.message}`)
+  const articlesCount = stats?.visible_count
   if (typeof articlesCount !== 'number') throw new Error('articles count: no count returned')
 
   // Confirmed accounts, excluding the admin and the smoke-test account. auth.users is not reachable
