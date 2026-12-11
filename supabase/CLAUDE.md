@@ -27,7 +27,8 @@ and reads return empty 200 instead of errors — silent data corruption. ESLint 
 ```
 
 **Article counts on a request path: read `public_article_stats`, never a live count (perf-003, 2026-12-11).** A count
-over every article as anon (3 s limit) timed out ~75 times a day on fresh connections; `lib/queries/publicStats.ts`
+over every article as anon (3 s limits) failed on fresh connections — 2026-12-10/11, 24 h: 74 failed app refreshes,
+61 Postgres statement timeouts of these counts; `lib/queries/publicStats.ts`
 (site total, "new this week") and `/api/stats/public` read the precomputed row instead. A new public figure → add a
 column to it and to `refresh_public_article_stats()` (095). The sitemap still counts live: it runs rarely, retries,
 and needs the exact total to size its shards.
@@ -554,7 +555,9 @@ SELECT, INSERT, DELETE on the data tables, SELECT, INSERT, UPDATE on import_days
 | refreshed_at | timestamptz |
 Recomputed every 10 minutes by `refresh_public_article_stats()` (pg_cron job `refresh-public-article-stats`, as
 postgres). anon SELECT (policy "Public read"), service_role SELECT; nobody else writes it. A row older than 1 h means
-the job stopped: "new this week" is hidden then and `[publicStats] … stale` is logged.
+the job stopped. A served snapshot over 1 h old (possibly just a stale cache entry after an idle hour, refreshed in
+the background) hides "new this week" for that request and logs `[publicStats] … over 1 h old`; check
+`refreshed_at` in the table before suspecting the job.
 
 ### `analytics_maintenance_log` (migration 065)
 | Column | Type |
@@ -659,7 +662,7 @@ writes the full report locally for reading — never commit it.
 **Limits:** direct relation privileges only — not role membership / inherited privileges, column grants, RLS,
 schema USAGE or grant options. A match proves neither that the app can do what it needs nor that a role is
 effectively denied. **Least privilege since migration 079 (infra-002):** anon / authenticated hold only the commands
-their policies allow (anon: SELECT on articles only — saved_articles revoked in 083, feed-002); nobody but
+their policies allow (anon: SELECT on articles and public_article_stats (095) only — saved_articles revoked in 083, feed-002); nobody but
 service_role / postgres holds TRUNCATE, TRIGGER, REFERENCES or MAINTAIN. A new policy for a role needs the matching
 grant, and a new grant needs a policy — keep the two in step.
 **Replay safety (infra-003, 2026-10-12)** — `docs/harness/replay.sh <new|old>` rebuilds the database from
