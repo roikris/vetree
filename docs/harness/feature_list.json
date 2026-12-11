@@ -2583,6 +2583,53 @@
       "wip_sha": null,
       "expected_failures": [],
       "notes": "Roi 2026-12-09 'Both (Recommended)'. Firewall rule sits after the preview-bot bypass (a preview-bot UA with the aocr referer still passes; the fleet uses Chrome UAs). No live code tag: the firewall stops these requests before any page or beacon."
+    },
+    {
+      "id": "perf-003",
+      "priority": 1,
+      "area": "performance",
+      "type": "fix",
+      "title": "Public article counts precomputed (public_article_stats, pg_cron 10 min) instead of live count(*) as anon",
+      "user_visible_behavior": "The site total and the feed's 'N new this week' no longer time out or go missing; root metadata never waits on a table scan",
+      "status": "passing",
+      "verification": [
+        {
+          "step": "Production diagnosis: statement timeouts by session line / query shape; EXPLAIN warm vs first touch; Vercel errors by route",
+          "target": "production",
+          "db_reads": "pg_stat_statements, logs, articles (EXPLAIN)",
+          "db_writes": "none",
+          "paid_calls": false
+        },
+        {
+          "step": "Migration 095 -> Codex tier 2 -> PR replay green -> Roi's yes for db push -> schema-snapshot -> ready",
+          "target": "production",
+          "db_reads": "articles",
+          "db_writes": "public_article_stats (new), cron.job",
+          "paid_calls": false
+        },
+        {
+          "step": "After push + deploy: row present and refreshed by cron; 0 '[publicStats]' / visible-count TimeoutErrors in Vercel 24 h; Postgres timeouts of the count shape = 0",
+          "target": "production",
+          "db_reads": "public_article_stats, logs",
+          "db_writes": "none",
+          "paid_calls": false
+        }
+      ],
+      "evidence": [
+        "2026-12-11 Postgres 24 h: 66 statement timeouts (42 visible-count shape, 19 new-this-week, 5 feed); 65 of 66 session_line_num 1 (fresh connection), 3.6-5.1 s after session start",
+        "Vercel 24 h: 54 failed background revalidations of visible-article-count (TimeoutError), 20 new-this-week TimeoutError, 5 feed 57014",
+        "EXPLAIN ANALYZE warm: visible count 29 ms, new-this-week 27 ms (9,693 shared hits); feed capped count 868-998 ms first touch vs 4.7 ms repeat, same buffers",
+        "Functions iad1, Supabase eu-west-1; articles last autovacuum/analyze 2026-09-26; pg_stat_statements since 2026-02-26",
+        "Codex gpt-6.2-astra high: r1 BLOCKING none (3 NON-BLOCKING: push before deploy = PR order; stale-warning wording; doc numbers + anon grant summary -> applied); r2 BLOCKING none (2 wording -> applied)",
+        "Roi 'yes' 2026-12-11: db push 095; row 21,790 / 56 = live counts; cron refresh-public-article-stats first run 14:00 UTC succeeded (683 ms); anon read 200, anon PATCH 401, anon rpc 401; schema-snapshot -> schema/acl/rls audits PASS vs production",
+        "#173 checks green: replay new/old, scope, smoke"
+      ],
+      "branch": "fix/perf-003-public-counts",
+      "pr": 173,
+      "head_sha": "495cb2c",
+      "wip_sha": null,
+      "expected_failures": [],
+      "notes": "Roi 2026-12-11 'Yes, go ahead' (plan steps 1+2). Feed 57014 left: same memory-pressure cause; compute size + dub1 region are Roi's calls. ANALYZE articles awaits Roi's OK."
     }
   ]
 }
