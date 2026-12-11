@@ -2591,7 +2591,7 @@
       "type": "fix",
       "title": "Public article counts precomputed (public_article_stats, pg_cron 10 min) instead of live count(*) as anon",
       "user_visible_behavior": "The site total and the feed's 'N new this week' no longer time out or go missing; root metadata never waits on a table scan",
-      "status": "passing",
+      "status": "merged",
       "verification": [
         {
           "step": "Production diagnosis: statement timeouts by session line / query shape; EXPLAIN warm vs first touch; Vercel errors by route",
@@ -2622,14 +2622,16 @@
         "Functions iad1, Supabase eu-west-1; articles last autovacuum/analyze 2026-09-26; pg_stat_statements since 2026-02-26",
         "Codex gpt-6.2-astra high: r1 BLOCKING none (3 NON-BLOCKING: push before deploy = PR order; stale-warning wording; doc numbers + anon grant summary -> applied); r2 BLOCKING none (2 wording -> applied)",
         "Roi 'yes' 2026-12-11: db push 095; row 21,790 / 56 = live counts; cron refresh-public-article-stats first run 14:00 UTC succeeded (683 ms); anon read 200, anon PATCH 401, anon rpc 401; schema-snapshot -> schema/acl/rls audits PASS vs production",
-        "#173 checks green: replay new/old, scope, smoke"
+        "#173 checks green: replay new/old, scope, smoke",
+        "#173 squash-merged 691ada4 on Roi's word 2026-12-11; post-deploy health check success; 0 publicStats/visible-count errors in Vercel first 20 min; 1 Postgres timeout at 15:15:28 (articles id select, not a count)",
+        "Outside the PR (Roi 'do the actions'): ANALYZE public.articles 15:26 UTC; Vercel functionDefaultRegions iad1 -> dub1 (applies next deploy; redeploy blocked by auto mode); DB metrics MemTotal 411 MB, swap 514/1024 MB used (Nano)"
       ],
       "branch": "fix/perf-003-public-counts",
       "pr": 173,
-      "head_sha": "495cb2c",
+      "head_sha": "691ada4",
       "wip_sha": null,
       "expected_failures": [],
-      "notes": "Roi 2026-12-11 'Yes, go ahead' (plan steps 1+2). Feed 57014 left: same memory-pressure cause; compute size + dub1 region are Roi's calls. ANALYZE articles awaits Roi's OK."
+      "notes": "Roi 2026-12-11 'Yes, go ahead' (plan steps 1+2). Feed 57014 left: same memory-pressure cause; compute size + dub1 region are Roi's calls. ANALYZE articles awaits Roi's OK. Merged 2026-12-11. Left: compute upgrade (Roi, purchase); redeploy for dub1; 24 h log check."
     }
   ]
 }

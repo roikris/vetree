@@ -1402,3 +1402,23 @@ Newest at the bottom. The same entries (latest few) appear in primer.md → Rece
 - Known risks / unresolved: none new.
 - Lesson: the Thursday scan's scheduled start drifts (12-04 09:50, 12-11 09:29 UTC the day after) — check by report row, not by Thursday evening.
 - Next best step: confirm today's Friday digest run; then eslint-config-next 16.4.x + lint fixes, or the moderate npm audit triage.
+### Session 20261211-1255-claude-e0ef · 2026-12-11 · Claude Code · perf-003 (merged; public counts precomputed)
+- Goal: Roi — verify the DB count-timeout findings, plan, then fix (precomputed counts) + investigate feed 57014.
+- Completed: migration 095 public_article_stats + refresh_public_article_stats() (cron-only) + pg_cron every 10 min;
+  lib/queries/publicStats.ts and /api/stats/public read the row; stale (> 1 h) new-this-week hidden; supabase/CLAUDE.md rule.
+  Outside the PR on Roi's "do the actions": ANALYZE public.articles; Vercel function default region iad1 -> dub1.
+- Start state: main 21da23d; lock free.
+- Verification: diagnosis — 66 statement timeouts / 24 h, 61 the counts, 65 a fresh connection's first statement; warm
+  counts ~30 ms. After push: row = live counts (21,790 / 56), cron 14:00 UTC run ok, anon read 200 / PATCH 401 / rpc 401,
+  schema/acl/rls audits PASS. #173 merged 691ada4; post-deploy health check success; 0 publicStats errors in the first
+  20 min; one Postgres timeout at deploy time (an articles id select, not a count). DB metrics: MemTotal 411 MB, swap
+  514 / 1024 MB used — Nano compute.
+- Review: Codex gpt-6.2-astra tier 2 high: r1 + r2 BLOCKING none (non-blocking applied).
+- Commits / PR: #173 squash-merged 691ada4 on Roi's word.
+- Pending Roi approvals: compute upgrade (purchase); production redeploy so dub1 applies (auto mode blocked
+  `vercel redeploy`) — or it applies with the next merge; Admin digest dry run (sec-005).
+- Known risks / unresolved: dub1 moves functions away from Upstash if Upstash is in the US (region not checked — env not
+  read); sitemap still counts live; feed capped count can still time out until compute grows.
+- Lesson: on Nano, "shared hit" first-touch cost ~0.8 ms/page = swapped shared buffers; read memory via
+  `/customer/v1/privileged/metrics` (service role basic auth).
+- Next best step: Roi decides compute; after the next deploy confirm x-vercel-id ends in dub1 and 24 h logs clean.
