@@ -320,6 +320,21 @@
         }
       }
     },
+    "public.public_article_stats": {
+      "rls": true,
+      "forced": false,
+      "policies": {
+        "Public read": {
+          "command": "SELECT",
+          "roles": [
+            "anon"
+          ],
+          "permissive": true,
+          "using": "true",
+          "check": null
+        }
+      }
+    },
     "public.reports": {
       "rls": true,
       "forced": false,

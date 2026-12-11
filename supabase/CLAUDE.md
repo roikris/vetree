@@ -26,6 +26,13 @@ and reads return empty 200 instead of errors — silent data corruption. ESLint 
 .or('quarantined.is.null,quarantined.eq.false')
 ```
 
+**Article counts on a request path: read `public_article_stats`, never a live count (perf-003, 2026-12-11).** A count
+over every article as anon (3 s limits) failed on fresh connections — 2026-12-10/11, 24 h: 74 failed app refreshes,
+61 Postgres statement timeouts of these counts; `lib/queries/publicStats.ts`
+(site total, "new this week") and `/api/stats/public` read the precomputed row instead. A new public figure → add a
+column to it and to `refresh_public_article_stats()` (095). The sitemap still counts live: it runs rarely, retries,
+and needs the exact total to size its shards.
+
 ## Article List Select (never use select('*') for lists)
 ```ts
 // For article cards — summary fetched lazily on expand
@@ -539,6 +546,19 @@ Clicks / impressions / ctr / position as Google reports them; aggregate position
 sets aggregate differently — never sum pages or queries into site totals. Service role only (RLS on, no policies):
 SELECT, INSERT, DELETE on the data tables, SELECT, INSERT, UPDATE on import_days. No personal data, no purge.
 
+### `public_article_stats` (migration 095, perf-003)
+| Column | Type |
+|--------|------|
+| id | smallint PK, always 1 (one row) |
+| visible_count | integer — publicly visible articles (the Public Article Filter) |
+| new_this_week | integer — of those, `created_at` in the last 7 days |
+| refreshed_at | timestamptz |
+Recomputed every 10 minutes by `refresh_public_article_stats()` (pg_cron job `refresh-public-article-stats`, as
+postgres). anon SELECT (policy "Public read"), service_role SELECT; nobody else writes it. A row older than 1 h means
+no refresh has succeeded in over an hour. A served snapshot over 1 h old (possibly just a stale cache entry after an idle hour, refreshed in
+the background) hides "new this week" for that request and logs `[publicStats] … over 1 h old`; check
+`refreshed_at` in the table before suspecting the job.
+
 ### `analytics_maintenance_log` (migration 065)
 | Column | Type |
 |--------|------|
@@ -563,6 +583,7 @@ Service role only. Records data migrations and each `purge_expired_logs()` run.
 | `replace_search_console_day(day, final, daily, queries, pages, query_truncated, page_truncated)` | 088 | One Search Console day replaced in all three data sets + marked ok, in one locked transaction; payload dates ignored; a malformed payload raises and changes nothing |
 | `search_console_summary(from, to, limit)` | 088 | Read-only: daily totals, top queries / pages (impression-weighted position), incomplete days in the window (≤ 121 days, limit ≤ 100) |
 | `apply_linkedin_post_metrics(rows, period_start, period_end)` | 090 | One LinkedIn export's numbers for existing posts: per metric keeps the higher of the row's CURRENT value and the export's, with the export range; never touches article_id / match_method; returns rows whose numbers rose |
+| `refresh_public_article_stats()` | 095 | Recomputes the one `public_article_stats` row (visible articles + new in 7 days) in one statement; pg_cron every 10 min; no API role may run it (perf-003) |
 | `purge_expired_logs()` | 069/070/087 | 12-month retention purge (pg_cron daily 03:15 UTC); since 087 also pending durations older than a day |
 | `delete_user_account(uuid)` | 070 | GDPR deletion of a user's rows across all PII tables |
 | `search_articles_batch` / `search_articles_fuzzy` / `search_articles_synthesis` | 060 / 054+056 / 026+030 | Search — granted to `anon` (public search) |
@@ -641,7 +662,7 @@ writes the full report locally for reading — never commit it.
 **Limits:** direct relation privileges only — not role membership / inherited privileges, column grants, RLS,
 schema USAGE or grant options. A match proves neither that the app can do what it needs nor that a role is
 effectively denied. **Least privilege since migration 079 (infra-002):** anon / authenticated hold only the commands
-their policies allow (anon: SELECT on articles only — saved_articles revoked in 083, feed-002); nobody but
+their policies allow (anon: SELECT on articles and public_article_stats (095) only — saved_articles revoked in 083, feed-002); nobody but
 service_role / postgres holds TRUNCATE, TRIGGER, REFERENCES or MAINTAIN. A new policy for a role needs the matching
 grant, and a new grant needs a policy — keep the two in step.
 **Replay safety (infra-003, 2026-10-12)** — `docs/harness/replay.sh <new|old>` rebuilds the database from

@@ -469,6 +469,17 @@
       ],
       "PUBLIC": []
     },
+    "public.public_article_stats": {
+      "kind": "table",
+      "anon": [
+        "SELECT"
+      ],
+      "authenticated": [],
+      "service_role": [
+        "SELECT"
+      ],
+      "PUBLIC": []
+    },
     "public.reports": {
       "kind": "table",
       "anon": [],
