@@ -45,7 +45,8 @@ jobs:
     needs: enrich
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # the script stops itself and alerts after 17 minutes; the rest is for checkout, setup and npm ci
+    timeout-minutes: 30
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:

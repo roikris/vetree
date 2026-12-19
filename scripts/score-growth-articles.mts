@@ -16,7 +16,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { rankGrowthCandidates } from '../lib/growth/candidates'
 import { checkTopicRepeats } from '../lib/growth/topicRepeat'
 
-// together under the workflow job's 20-minute limit, with room for install and the alert
+// together under HARD_STOP_MS, itself well under the workflow job's 30-minute limit (setup + npm ci come first)
 const SCORING_BUDGET_MS = 10 * 60_000
 const TOPICS_BUDGET_MS = 5 * 60_000
 // The budgets bound the Claude calls; this bounds everything else too (a stalled database read), so the alert still goes out

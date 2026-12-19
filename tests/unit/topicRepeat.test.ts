@@ -39,6 +39,9 @@ test('parseVerdicts: prose or fences around the array are fine; unknown ids and 
     { id: 'a', matches: { p: 'drug X in cats' } }, { id: 'd', matches: {} }])
   // a self-corrected reply: the second array counts
   assert.deepEqual(parseVerdicts('[{"id":"a","close":[{"post":"zz","same":false}]}]\n\nCorrection:\n[{"id":"a","close":[]}]', ['a'], ['p']), [{ id: 'a', matches: {} }])
+  // pretty-printed, with a nested list opening on its own line
+  assert.deepEqual(parseVerdicts('[\n  {\n    "id": "a",\n    "close":\n    []\n  },\n  {\n    "id": "b",\n    "close":\n    [\n      { "post": "p", "candidate_about": "x", "same": true }\n    ]\n  }\n]', ['a', 'b'], ['p']),
+    [{ id: 'a', matches: {} }, { id: 'b', matches: { p: 'x' } }])
   assert.throws(() => parseVerdicts('I cannot do that', ['a'], ['p']), /no JSON array/)
 })
 

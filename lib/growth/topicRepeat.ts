@@ -102,9 +102,8 @@ export type TopicVerdict = { id: string; matches: Record<string, string | null> 
 /** Parse + validate one reply. Omitted candidates and malformed entries stay unchecked; unknown post ids are rejected. */
 export function parseVerdicts(raw: string, candidateIds: string[], postIds: string[]): TopicVerdict[] {
   // Claude sometimes writes a sentence before the array, wraps it in a markdown fence, or corrects itself with a second
-  // array: read the last one that starts a line, else the first one anywhere
-  const starts = [...raw.matchAll(/^[ \t]*\[\s*(?:\{|\])/gm)]
-  const start = starts.length ? starts[starts.length - 1].index : raw.search(/\[\s*(\{|\])/)
+  // array: read the last verdict array — its entries start with "id", those of a nested "close" list with "post"
+  const start = [...raw.matchAll(/\[\s*\{\s*"id"/g)].at(-1)?.index ?? -1
   const end = raw.lastIndexOf(']')
   if (start < 0 || end < start) throw new Error('topic reply has no JSON array')
   const parsed: unknown = JSON.parse(raw.slice(start, end + 1))
