@@ -776,7 +776,8 @@ function DailyDay({ today, mode, onDayChange, onReload }: { today: string; mode:
                       </div>
                     ))}
                   </div>
-                  {!recsError && similar.length > 0 && (
+                  {/* stays visible next to an error: a failed dismissal puts its row back here; a failed load empties it */}
+                  {similar.length > 0 && (
                     <div className="mt-3">
                       <button type="button" onClick={() => setShowSimilar(v => !v)} aria-expanded={showSimilar} className="text-xs text-gray-400 hover:text-gray-200 transition">
                         {showSimilar ? '▾' : '▸'} {similar.length} hidden: similar to recent posts

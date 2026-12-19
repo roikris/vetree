@@ -101,8 +101,10 @@ export type TopicVerdict = { id: string; matches: Record<string, string | null> 
 
 /** Parse + validate one reply. Omitted candidates and malformed entries stay unchecked; unknown post ids are rejected. */
 export function parseVerdicts(raw: string, candidateIds: string[], postIds: string[]): TopicVerdict[] {
-  // Claude sometimes writes a sentence before the array, or wraps it in a markdown fence: read from the array's start
-  const start = raw.search(/\[\s*(\{|\])/)
+  // Claude sometimes writes a sentence before the array, wraps it in a markdown fence, or corrects itself with a second
+  // array: read the last one that starts a line, else the first one anywhere
+  const starts = [...raw.matchAll(/^[ \t]*\[\s*(?:\{|\])/gm)]
+  const start = starts.length ? starts[starts.length - 1].index : raw.search(/\[\s*(\{|\])/)
   const end = raw.lastIndexOf(']')
   if (start < 0 || end < start) throw new Error('topic reply has no JSON array')
   const parsed: unknown = JSON.parse(raw.slice(start, end + 1))
@@ -114,11 +116,13 @@ export function parseVerdicts(raw: string, candidateIds: string[], postIds: stri
     const id = r?.id
     if (typeof id !== 'string' || !wanted.has(id) || out.has(id) || !Array.isArray(r.close)) continue
     const close = r.close as Record<string, unknown>[]
-    if (!close.every(c => typeof c?.post === 'string' && known.has(c.post) && typeof c.same === 'boolean')) continue
+    const about = (c: Record<string, unknown>) => typeof c.candidate_about === 'string' ? c.candidate_about.trim().slice(0, 300) : ''
+    // a repeat must say why: without it the candidate stays unchecked and is asked again
+    if (!close.every(c => typeof c?.post === 'string' && known.has(c.post) && typeof c.same === 'boolean' && (!c.same || about(c)))) continue
     const matches: TopicVerdict['matches'] = {}
     for (const c of close) {
       if (c.same !== true || c.post === id) continue
-      matches[c.post as string] = typeof c.candidate_about === 'string' ? c.candidate_about.trim().slice(0, 300) || null : null
+      matches[c.post as string] = about(c)
     }
     out.set(id, { id, matches })
   }
@@ -135,9 +139,9 @@ export async function judgeTopics(candidates: TopicArticle[], posts: TopicArticl
   const res = await anthropic.messages.create({
     ...NO_UPFRONT_THINKING,
     model: CLAUDE_MODEL,
-    max_tokens: 4000,
+    max_tokens: 8000,
     system,
-    messages: [{ role: 'user', content: `CANDIDATES (one JSON per line):\n${candidates.map(line).join('\n')}\n\nReturn ONLY a JSON array, no text before or after it, covering every candidate: [{"id":"<candidate id>","close":[{"post":"<posted id>","candidate_about":"<max 100 characters>","post_about":"<max 100 characters>","same":true|false}]}]. Use "close":[] when nothing comes close; list at most 3.` }],
+    messages: [{ role: 'user', content: `CANDIDATES (one JSON per line):\n${candidates.map(line).join('\n')}\n\nReturn ONLY a JSON array, no text before or after it, covering every candidate: [{"id":"<candidate id>","close":[{"post":"<posted id>","candidate_about":"<max 100 characters>","post_about":"<max 100 characters>","same":true|false}]}]. List EVERY posted article it repeats, plus at most 2 that only come close. Use "close":[] when nothing comes close.` }],
   }, { signal, maxRetries: 0 })
   return parseVerdicts(responseText(res), candidates.map(c => c.id), posts.map(p => p.id))
 }

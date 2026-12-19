@@ -55,7 +55,9 @@ async function judge(items: { id: string; at: number }[]) {
     const posts = postsBefore(at).filter(p => !ids.includes(p.id))
     const text = await loadTopicArticles(db, [...ids, ...posts.map(p => p.id)])
     const pick = (list: string[]) => list.map(i => text.get(i)).filter((a): a is TopicArticle => !!a)
-    for (const v of await judgeTopics(pick(ids), pick(posts.map(p => p.id)), signal)) out.set(v.id, v.matches)
+    const ask = () => judgeTopics(pick(ids), pick(posts.map(p => p.id)), signal)
+    // one retry on an unreadable reply, like the daily job's second pass
+    for (const v of await ask().catch(e => { console.error(`retrying one call: ${String(e).slice(0, 120)}`); return ask() })) out.set(v.id, v.matches)
   }
   const queue = [...days]
   await Promise.all(Array.from({ length: 4 }, async () => { for (let d = queue.shift(); d; d = queue.shift()) await run(d) }))

@@ -19,6 +19,8 @@ import { checkTopicRepeats } from '../lib/growth/topicRepeat'
 // together under the workflow job's 20-minute limit, with room for install and the alert
 const SCORING_BUDGET_MS = 10 * 60_000
 const TOPICS_BUDGET_MS = 5 * 60_000
+// The budgets bound the Claude calls; this bounds everything else too (a stalled database read), so the alert still goes out
+const HARD_STOP_MS = 17 * 60_000
 const ROUND_MS = 180_000
 
 async function slack(text: string) {
@@ -89,6 +91,12 @@ async function scoreAll(supabase: SupabaseClient): Promise<boolean> {
     previous = scoredCount
   }
 }
+
+setTimeout(async () => {
+  console.error('hard stop: still running after 17 minutes')
+  await slack(':x: Growth OS scoring / repeat check was stopped after 17 minutes — some articles may be unscored or not compared with recent posts.')
+  process.exit(1)
+}, HARD_STOP_MS).unref()
 
 main().catch(async e => {
   console.error(e)

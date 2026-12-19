@@ -34,9 +34,11 @@ test('repeatedPost: newest matching post; a changed post text, an expired post o
 })
 
 test('parseVerdicts: prose or fences around the array are fine; unknown ids and malformed entries stay unchecked', () => {
-  const raw = 'Note [1] first.\n```json\n[{"id":"a","close":[{"post":"p","candidate_about":"drug X in cats","post_about":"drug X","same":true},{"post":"q","same":false}]},{"id":"b","close":[{"post":"nope","same":true}]},{"id":"c"},{"id":"x","close":[]},{"id":"d","close":[]}]\n```'
-  assert.deepEqual(parseVerdicts(raw, ['a', 'b', 'c', 'd'], ['p', 'q']), [
+  const raw = 'Note [1] first.\n```json\n[{"id":"a","close":[{"post":"p","candidate_about":"drug X in cats","post_about":"drug X","same":true},{"post":"q","same":false}]},{"id":"b","close":[{"post":"nope","same":true}]},{"id":"c"},{"id":"x","close":[]},{"id":"d","close":[]},{"id":"e","close":[{"post":"p","candidate_about":" ","same":true}]}]\n```'
+  assert.deepEqual(parseVerdicts(raw, ['a', 'b', 'c', 'd', 'e'], ['p', 'q']), [
     { id: 'a', matches: { p: 'drug X in cats' } }, { id: 'd', matches: {} }])
+  // a self-corrected reply: the second array counts
+  assert.deepEqual(parseVerdicts('[{"id":"a","close":[{"post":"zz","same":false}]}]\n\nCorrection:\n[{"id":"a","close":[]}]', ['a'], ['p']), [{ id: 'a', matches: {} }])
   assert.throws(() => parseVerdicts('I cannot do that', ['a'], ['p']), /no JSON array/)
 })
 

@@ -161,7 +161,9 @@ export async function rankGrowthCandidates(
     clicks.set(id, (clicks.get(id) || 0) + 1)
     lastClick.set(id, Math.max(lastClick.get(id) || 0, Date.parse(v.created_at)))
     if (v.user_id || !isLikelyAutomated(v.traffic_class)) {
-      likelyHumanClicks.set(id, [...(likelyHumanClicks.get(id) ?? []), Date.parse(v.created_at)])
+      const times = likelyHumanClicks.get(id)
+      if (times) times.push(Date.parse(v.created_at))
+      else likelyHumanClicks.set(id, [Date.parse(v.created_at)])
     }
   }
 
