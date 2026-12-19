@@ -99,19 +99,39 @@ export async function loadTopicChecks(supabase: SupabaseClient, articles: TopicA
 /** matches: posted article id → why */
 export type TopicVerdict = { id: string; matches: Record<string, string | null> }
 
+/**
+ * The last top-level JSON array of verdict objects in a reply. Claude sometimes writes a sentence before the array,
+ * wraps it in a markdown fence, or corrects itself with a second array. Arrays nested inside one are never considered.
+ */
+function lastVerdictArray(raw: string): Record<string, unknown>[] | null {
+  let found: Record<string, unknown>[] | null = null
+  for (let i = raw.indexOf('['); i >= 0; i = raw.indexOf('[', i)) {
+    let depth = 0, inString = false, end = -1
+    for (let j = i; j < raw.length && end < 0; j++) {
+      const ch = raw[j]
+      if (inString) { if (ch === '\\') j++; else if (ch === '"') inString = false }
+      else if (ch === '"') inString = true
+      else if (ch === '[') depth++
+      else if (ch === ']' && --depth === 0) end = j + 1
+    }
+    if (end < 0) { i++; continue }
+    try {
+      const value: unknown = JSON.parse(raw.slice(i, end))
+      if (Array.isArray(value) && value.length && value.every(v => typeof v?.id === 'string')) found = value
+      i = end
+    } catch { i++ }
+  }
+  return found
+}
+
 /** Parse + validate one reply. Omitted candidates and malformed entries stay unchecked; unknown post ids are rejected. */
 export function parseVerdicts(raw: string, candidateIds: string[], postIds: string[]): TopicVerdict[] {
-  // Claude sometimes writes a sentence before the array, wraps it in a markdown fence, or corrects itself with a second
-  // array: read the last verdict array — its entries start with "id", those of a nested "close" list with "post"
-  const start = [...raw.matchAll(/\[\s*\{\s*"id"/g)].at(-1)?.index ?? -1
-  const end = raw.lastIndexOf(']')
-  if (start < 0 || end < start) throw new Error('topic reply has no JSON array')
-  const parsed: unknown = JSON.parse(raw.slice(start, end + 1))
-  if (!Array.isArray(parsed)) throw new Error('topic reply is not an array')
+  const parsed = lastVerdictArray(raw)
+  if (!parsed) throw new Error('topic reply has no JSON array')
   const wanted = new Set(candidateIds)
   const known = new Set(postIds)
   const out = new Map<string, TopicVerdict>()
-  for (const r of parsed as Record<string, unknown>[]) {
+  for (const r of parsed) {
     const id = r?.id
     if (typeof id !== 'string' || !wanted.has(id) || out.has(id) || !Array.isArray(r.close)) continue
     const close = r.close as Record<string, unknown>[]

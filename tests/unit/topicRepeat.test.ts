@@ -42,6 +42,9 @@ test('parseVerdicts: prose or fences around the array are fine; unknown ids and 
   // pretty-printed, with a nested list opening on its own line
   assert.deepEqual(parseVerdicts('[\n  {\n    "id": "a",\n    "close":\n    []\n  },\n  {\n    "id": "b",\n    "close":\n    [\n      { "post": "p", "candidate_about": "x", "same": true }\n    ]\n  }\n]', ['a', 'b'], ['p']),
     [{ id: 'a', matches: {} }, { id: 'b', matches: { p: 'x' } }])
+  // key order doesn't matter, nor do brackets inside strings
+  assert.deepEqual(parseVerdicts('[{"close":[{"same":true,"post":"p","candidate_about":"dogs [n=3]"}],"id":"a"}]', ['a'], ['p']), [{ id: 'a', matches: { p: 'dogs [n=3]' } }])
+  assert.throws(() => parseVerdicts('[{"id":"a","close":[', ['a'], ['p']), /no JSON array/)
   assert.throws(() => parseVerdicts('I cannot do that', ['a'], ['p']), /no JSON array/)
 })
 
