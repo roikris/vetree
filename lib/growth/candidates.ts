@@ -13,6 +13,9 @@
 // - "New" = created_at (new to Vetree), never publication_date — see CLAUDE.md.
 // - Passed over (Roi, 2026-10-21, growth-003): shown in the panel on 3 days without a post or dismissal →
 //   out for 14 days (lib/growth/passedOver.ts), so the list doesn't repeat itself day after day.
+// - Repeats a recent post (Roi, 2026-12-19, growth-007): Claude judged it to say the same as something posted in the last
+//   182 days → hidden, listed separately with the post it repeats (lib/growth/topicRepeat.ts). Not yet judged → stays in.
+//   Crowd favorites are exempt: they return on purpose.
 //
 // Supabase errors throw: a failed exclusion read must never look like "nothing excluded".
 
@@ -21,6 +24,8 @@ import { excludedUsersOrFilter } from '@/lib/analytics-excluded-ids'
 import { getEvidenceLevel } from '@/lib/utils/evidenceBadge'
 import { loadValidScores, scoreArticles, type ArticleScore } from '@/lib/growth/scoring'
 import { restingPassedOver } from '@/lib/growth/passedOver'
+import { isLikelyAutomated } from '@/lib/analytics/readAll'
+import { loadTopicArticles, loadTopicChecks, recentPosts, repeatedPost, type RecentPost, type TopicArticle } from '@/lib/growth/topicRepeat'
 import { israelDate, israelDayBounds } from '@/lib/growth/daily'
 
 export const CANDIDATE_WINDOW_DAYS = 60
@@ -56,8 +61,15 @@ export type GrowthCandidate = {
 
 type ArticleRow = Omit<GrowthCandidate, 'crowdFavorite' | 'socialClicks' | 'scores' | 'score'>
 
+/** A candidate hidden because it repeats `post` */
+export type SimilarCandidate = GrowthCandidate & { post: { id: string; title: string; postedAt: string }; repeatReason: string | null }
+
 export type RankResult = {
   ranked: GrowthCandidate[]
+  /** eligible otherwise, hidden because they repeat a recent post; best first */
+  similar: SimilarCandidate[]
+  /** For the daily job: every eligible article before topic hiding, how many are scored, and the posts to compare with */
+  pool: { articles: GrowthCandidate[]; scoredCount: number; posts: RecentPost[]; postArticles: Map<string, TopicArticle> }
   /** true when no article has a usable score because reading or scoring failed — heuristic order only */
   degraded: boolean
   scoredCount: number
@@ -68,7 +80,7 @@ export type RankResult = {
   staleUnscoredCount: number
 }
 
-export const RANKING_POLICY = 'max-dimension-v1'
+export const RANKING_POLICY = 'max-dimension-v2-topic-rest'
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -118,8 +130,8 @@ export async function rankGrowthCandidates(
       supabase.from('growth_agent_memory').select('article_id, outcome, created_at')
         .not('article_id', 'is', null).order('created_at', { ascending: true }).order('id', { ascending: true }).range(f, t)),
     // Human social clicks on article pages, all retained history
-    readAll<{ path: string; created_at: string }>('social views', (f, t) =>
-      supabase.from('page_views').select('path, created_at')
+    readAll<{ path: string; created_at: string; user_id: string | null; traffic_class: string | null }>('social views', (f, t) =>
+      supabase.from('page_views').select('path, created_at, user_id, traffic_class')
         .eq('utm_medium', 'social').like('path', '/article/%').is('bot_name', null)
         .or(excludedUsersOrFilter()).order('created_at', { ascending: true }).order('id', { ascending: true }).range(f, t)),
     readAll<ArticleRow>('recent articles', (f, t) =>
@@ -142,11 +154,15 @@ export async function rankGrowthCandidates(
   // Social clicks + last click per article
   const clicks = new Map<string, number>()
   const lastClick = new Map<string, number>()
+  const likelyHumanClicks = new Map<string, number[]>()   // what counts as evidence of an unrecorded post
   for (const v of socialViews) {
     const id = articleIdFromPath(v.path)
     if (!id) continue
     clicks.set(id, (clicks.get(id) || 0) + 1)
     lastClick.set(id, Math.max(lastClick.get(id) || 0, Date.parse(v.created_at)))
+    if (v.user_id || !isLikelyAutomated(v.traffic_class)) {
+      likelyHumanClicks.set(id, [...(likelyHumanClicks.get(id) ?? []), Date.parse(v.created_at)])
+    }
   }
 
   const neverAgain = new Set<string>()        // irrelevant / already_published
@@ -234,7 +250,7 @@ export async function rankGrowthCandidates(
   degraded = scores.size === 0 && scoringErrors.length > 0
   if (scoringErrors.length) console.error('[growth/candidates] scoring:', scoringErrors)
 
-  const ranked: GrowthCandidate[] = eligible.map(({ heuristic, evidence, recency, ...a }) => {
+  const all: GrowthCandidate[] = eligible.map(({ heuristic, evidence, recency, ...a }) => {
     const sc = scores.get(a.id)
     return {
       ...a,
@@ -250,10 +266,25 @@ export async function rankGrowthCandidates(
     || x.id.localeCompare(y.id)
   ).map(({ _tie, ...c }) => c)
 
+  // Hide what repeats a recent post (cached verdicts; read errors throw)
+  const posts = recentPosts(memory, likelyHumanClicks, now)
+  const [postArticles, checks] = await Promise.all([loadTopicArticles(supabase, posts.map(p => p.id)), loadTopicChecks(supabase, all)])
+  const ranked: GrowthCandidate[] = []
+  const similar: SimilarCandidate[] = []
+  for (const c of all) {
+    const repeat = c.crowdFavorite ? null : repeatedPost(c.id, checks.get(c.id), posts, postArticles)
+    if (!repeat) { ranked.push(c); continue }
+    similar.push({ ...c, repeatReason: repeat.reason,
+      post: { id: repeat.post.id, title: repeat.article.title, postedAt: new Date(repeat.post.postedAt).toISOString() } })
+  }
+
   const staleBefore = now - STALE_UNSCORED_HOURS * 60 * 60 * 1000
   const staleUnscoredCount = ranked.filter(c => !c.scores && Date.parse(c.created_at) < staleBefore).length
 
-  return { ranked, degraded, scoredCount: ranked.filter(c => c.scores).length, scoringErrors, restingCount, staleUnscoredCount }
+  return {
+    ranked, similar, pool: { articles: all, scoredCount: all.filter(c => c.scores).length, posts, postArticles },
+    degraded, scoredCount: ranked.filter(c => c.scores).length, scoringErrors, restingCount, staleUnscoredCount,
+  }
 }
 
 export type Recommendation = GrowthCandidate & { wildcard: boolean; poolRank: number }

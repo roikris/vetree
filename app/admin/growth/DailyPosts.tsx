@@ -51,6 +51,7 @@ type Post = Draft & {
 export type PanelMode = 'daily' | 'trial'
 // pick (trial only, growth-006): how the day's article was chosen, bound to that article id
 type DayStore = { articleId: string | null; articleTitle: string | null; posts: Record<string, Post>; failed?: string[]; pick?: Pick | null }
+type SimilarArticle = { id: string; title: string; source_journal: string | null; reason: string | null; post: { id: string; title: string; postedAt: string } }
 type Article = { id: string; title: string; crowdFavorite?: boolean; source?: 'recommendation' | 'search' }
 
 // Drafts are this browser's, per Israel day (posted state is in the database)
@@ -161,6 +162,9 @@ function DailyDay({ today, mode, onDayChange, onReload }: { today: string; mode:
   const [recsError, setRecsError] = useState<string | null>(null)
   const [eligibleCount, setEligibleCount] = useState<number | null>(null)
   const [recsMeta, setRecsMeta] = useState<{ scored: number; degraded: boolean; errors: number; resting: number; staleUnscored: number } | null>(null)
+  // growth-007: hidden because they repeat a recent post — listed so a really different study can still be picked
+  const [similar, setSimilar] = useState<SimilarArticle[]>([])
+  const [showSimilar, setShowSimilar] = useState(false)
 
   const [missingUrls, setMissingUrls] = useState<{ id: string; article_id: string; article_title: string | null; date: string }[]>([])
   const [urlDrafts, setUrlDrafts] = useState<Record<string, string>>({})
@@ -301,10 +305,12 @@ function DailyDay({ today, mode, onDayChange, onReload }: { today: string; mode:
       const data = await res.json()
       if (!res.ok) throw new Error(data.details || data.error || `HTTP ${res.status}`)
       setRecommendations(data.recommendations || [])
+      setSimilar(data.similar || [])
       setEligibleCount(data.eligible_count ?? null)
       setRecsMeta({ scored: data.scored_count ?? 0, degraded: !!data.degraded, errors: data.scoring_errors ?? 0, resting: data.resting_count ?? 0, staleUnscored: data.stale_unscored_count ?? 0 })
     } catch (e) {
       setRecommendations([])
+      setSimilar([])
       setRecsError(`Couldn't load recommendations: ${e instanceof Error ? e.message : String(e)}`)
     } finally {
       setShowRecs(true)
@@ -315,12 +321,15 @@ function DailyDay({ today, mode, onDayChange, onReload }: { today: string; mode:
   // Dismiss permanently (irrelevant / already_published); put it back if the write didn't land
   const dismiss = async (id: string, outcome: 'irrelevant' | 'already_published') => {
     const item = recommendations.find(a => a.id === id)
+    const hidden = similar.find(a => a.id === id)
     setRecommendations(prev => prev.filter(a => a.id !== id))
+    setSimilar(prev => prev.filter(a => a.id !== id))
     try {
       const res = await fetch('/api/admin/growth/recommendations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ article_id: id, outcome }) })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
     } catch {
       if (item) setRecommendations(prev => prev.some(a => a.id === id) ? prev : [...prev, item].sort((x, y) => y.score - x.score))
+      if (hidden) setSimilar(prev => prev.some(a => a.id === id) ? prev : [...prev, hidden])
       setRecsError("Dismissal wasn't saved — try again")
     }
   }
@@ -728,7 +737,7 @@ function DailyDay({ today, mode, onDayChange, onReload }: { today: string; mode:
                       ⚠ {recsMeta.staleUnscored} eligible {recsMeta.staleUnscored === 1 ? 'article is' : 'articles are'} over 2 days old with no relevance score, so {recsMeta.staleUnscored === 1 ? 'it ranks' : 'they rank'} last — the daily scoring job (Enrich Articles → Score Growth OS articles) may be failing.
                     </p>
                   )}
-                  {!recsError && recommendations.length === 0 && <p className="mb-2 text-xs text-gray-500">No eligible articles right now — everything recent is posted, dismissed, skipped or resting{recsMeta && recsMeta.resting > 0 ? ` (${recsMeta.resting} resting: shown on 3 days, no action — back in 14 days)` : ''}.</p>}
+                  {!recsError && recommendations.length === 0 && <p className="mb-2 text-xs text-gray-500">No eligible articles right now — everything recent is posted, dismissed, skipped, resting or similar to a recent post{recsMeta && recsMeta.resting > 0 ? ` (${recsMeta.resting} resting: shown on 3 days, no action — back in 14 days)` : ''}.</p>}
                   {eligibleCount !== null && recommendations.length > 0 && (
                     <p className="mb-2 text-xs text-gray-600">
                       {recommendations.some(r => r.wildcard) ? `${recommendations.length - 1} top picks + 1 wildcard` : `Top ${recommendations.length}`} of {eligibleCount} eligible
@@ -767,6 +776,31 @@ function DailyDay({ today, mode, onDayChange, onReload }: { today: string; mode:
                       </div>
                     ))}
                   </div>
+                  {!recsError && similar.length > 0 && (
+                    <div className="mt-3">
+                      <button type="button" onClick={() => setShowSimilar(v => !v)} aria-expanded={showSimilar} className="text-xs text-gray-400 hover:text-gray-200 transition">
+                        {showSimilar ? '▾' : '▸'} {similar.length} hidden: similar to recent posts
+                      </button>
+                      {showSimilar && (
+                        <div className="mt-2 space-y-2">
+                          {similar.map(a => (
+                            <div key={a.id} className="flex items-start gap-3 p-3 bg-gray-800/50 border border-gray-700 rounded-lg">
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm text-gray-300">{a.title}</p>
+                                <p className="text-xs text-amber-400/90 mt-1">Similar to your {new Date(a.post.postedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Jerusalem' })} post: {a.post.title}</p>
+                                {a.reason && <p className="text-xs text-gray-500 mt-0.5">{a.reason}</p>}
+                              </div>
+                              <div className="flex flex-col gap-1 shrink-0 items-end">
+                                {canPick && <button type="button" onClick={() => { setSelected({ id: a.id, title: a.title }); setShowRecs(false) }} className="text-xs text-emerald-400 hover:text-emerald-300 transition px-1.5 py-0.5 rounded hover:bg-gray-700">Use anyway</button>}
+                                <button type="button" title="Already published" onClick={() => dismiss(a.id, 'already_published')} className="text-xs text-gray-600 hover:text-emerald-400 transition px-1.5 py-0.5 rounded hover:bg-gray-700">✓ posted</button>
+                                <button type="button" title="Not relevant — never recommend again" onClick={() => dismiss(a.id, 'irrelevant')} className="text-xs text-gray-600 hover:text-red-400 transition px-1.5 py-0.5 rounded hover:bg-gray-700">✕ not relevant</button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                   <button type="button" onClick={() => setShowRecs(false)} className="mt-2 text-xs text-gray-600 hover:text-gray-400">Hide recommendations</button>
                 </div>
               )}

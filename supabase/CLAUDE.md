@@ -214,6 +214,16 @@ how the day's article was chosen — `auto` / `recommendation` / `search` / `unk
 the mark route after the RPC, best effort, only while NULL.
 Service role only (RLS on, no policies; table SELECT/INSERT/UPDATE, the three functions EXECUTE). No personal data.
 
+### `growth_topic_checks` (migration 096)
+| Column | Type | Notes |
+|--------|------|-------|
+| article_id | text PK FK → articles | ON DELETE CASCADE — the candidate |
+| matches | jsonb | `{ "<posted id>": { hash, reason } }` — recent posts it repeats |
+| compared | jsonb | `{ "<posted id>": hash }` — every post it was compared with |
+| prompt_version / model / input_hash / checked_at | | a verdict counts only at the current `TOPIC_PROMPT_VERSION` with both texts unchanged |
+
+Service role only (SELECT, INSERT, UPDATE). Written by the daily `score` job, read by `rankGrowthCandidates`.
+
 ### `growth_article_scores` (migration 071)
 | Column | Type | Notes |
 |--------|------|-------|
