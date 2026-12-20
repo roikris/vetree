@@ -30,7 +30,7 @@ keep CLAUDE.md exception 1 (no review). Unsure → treat it as sensitive.
 - **Round 2 and later review only what changed since the last reviewed commit**
   (`git diff <last-reviewed-sha>..HEAD`) plus the previous round's findings — never the whole
   diff again.
-- **Cap: 3 rounds.** Still BLOCKING after round 3 → stop patching: the design is probably wrong
+- **Cap: 3 rounds.** Significant BLOCKING issues left after round 3 → stop patching: the design is probably wrong
   (CLAUDE.md rule 14 in spirit). Write down what keeps failing, then hold a consultation round (next point).
 - **Consultation round (Roi, 2026-12-20)** — when significant BLOCKING issues remain after round 3. It is not a
   review round and fixes nothing: the other agent (read-only, own Terminal window, high effort) gets the
