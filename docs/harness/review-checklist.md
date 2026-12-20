@@ -30,8 +30,16 @@ keep CLAUDE.md exception 1 (no review). Unsure → treat it as sensitive.
 - **Round 2 and later review only what changed since the last reviewed commit**
   (`git diff <last-reviewed-sha>..HEAD`) plus the previous round's findings — never the whole
   diff again.
-- **Cap: 3 rounds.** Still BLOCKING after round 3 → stop patching: the design is probably wrong
-  (CLAUDE.md rule 14 in spirit). Write down what keeps failing and ask Roi before going on.
+- **Cap: 3 rounds.** Significant BLOCKING issues left after round 3 → stop patching: the design is probably wrong
+  (CLAUDE.md rule 14 in spirit). Write down what keeps failing, then hold a consultation round (next point).
+- **Consultation round (Roi, 2026-12-20)** — when significant BLOCKING issues remain after round 3. It is not a
+  review round and fixes nothing: the other agent (read-only, own Terminal window, high effort) gets the
+  problem, what each round found, the constraints and the files, and answers in this order: (1) the root cause and
+  **its own** solution, looking beyond the code being patched; (2) only then, its view of the worker's proposal.
+  The worker verifies its claims, evaluates its solution as a **separate option** next to their own, and
+  brings Roi the comparison with one recommendation. Roi chooses the way forward and approves any further
+  review rounds. Why: growth-007 patched a reply parser through four rounds; the consultation found that the
+  API could enforce the format, which removed the parser.
 - The worker verifies each finding before acting on it (CLAUDE.md), with targeted reads — not by
   re-reading everything.
 
@@ -104,4 +112,15 @@ codex exec --sandbox read-only -c model_reasoning_effort="<medium|high>" \
 ```
 Review Codex's work as the reviewer (D10) — don't run the session routine. Tier <1|2>, round <n>:
 <diff / commit range>. Use docs/harness/review-checklist.md. Output only BLOCKING / NON-BLOCKING.
+```
+
+**Consultation round** (after round 3, §2; Codex shown, the other direction asks the same):
+
+```
+codex exec --sandbox read-only -c model_reasoning_effort="high" \
+  "You are a CONSULTANT (read-only), not a reviewer: do not run docs/harness/init.sh, take no lock, edit nothing,
+   no paid AI calls, no database writes. Problem, what each round found, constraints, files: <…>.
+   Part 1, before reading Part 2: the real root cause and the one solution you recommend, looking beyond the code
+   being patched; what could go wrong; how to verify it; mark what you could not verify UNVERIFIED.
+   Part 2: judge this proposal: <worker's proposal>. Which would you ship, and why?"
 ```

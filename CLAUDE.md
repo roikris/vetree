@@ -32,7 +32,9 @@
   (state commits; typo/formatting fixes that can't change meaning, never in a sensitive file) none; tier 1 (small, no sensitive area) one focused round at
   medium effort; tier 2 (auth/sessions, Supabase writes + migrations, security + secrets, paid AI
   calls, email sending, the harness and every rule/policy document) full loop at high effort, **max
-  3 rounds** — then stop and ask Roi; a sensitive area always overrides tiers 0 and 1 (exception 1's
+  3 rounds** — still significant BLOCKING issues after round 3 → stop patching, hold a **consultation round** with the other agent
+  (its own solution first, then its view of yours), evaluate that input as a separate option, and bring Roi the comparison + a
+  recommendation before choosing the way forward (Roi, 2026-12-20; checklist §2); a sensitive area always overrides tiers 0 and 1 (exception 1's
   state commits on `harness-state` stay review-free). Round 2+ reviews only the delta since the last reviewed commit. Reviewers get the diff, the
   checklist and only the relevant CLAUDE.md sections; output is BLOCKING / NON-BLOCKING only.
 - **Merge only on Roi's explicit word for that specific PR.** A green smoke run, a finished review,
@@ -454,6 +456,11 @@ const articleUrl = `https://vetree.app/article/${article.id}?${utmParams[platfor
   `record_trial_post()` (approval row + `growth_trial_posts` row, one transaction, one article per Israel day). Results:
   `/api/admin/growth/trial/results` (`lib/growth/trialAnalysis.ts`) — final 2027-01-08; only the splits are
   like-for-like, the baseline (Oct 13 – Nov 30), Facebook and Dec 2025 are descriptive. Plan: Codex 3 rounds.
+- **Repeated topics are hidden (growth-007, Roi 2026-12-19):** an article that says the same as something posted in the
+  last 182 days leaves the recommendations and the auto-pick (`lib/growth/topicRepeat.ts`; details in app/api/CLAUDE.md).
+  This changes which articles are offered **mid-trial**: recommendation sets from then on carry `ranking_policy`
+  `max-dimension-v2-topic-rest` — the January analysis must treat the pool as changed from that date (the two splits
+  are assigned by date and are not affected).
 - **How each trial day's article was chosen (growth-006, Roi 2026-11-24 "logging only"):** the ranking is unchanged —
   on 39 posted articles (Oct 13 – Nov 23) no score predicted social visits or LinkedIn response. The 🧪 tab sends
   `pick_source` (`auto` = server pick, `recommendation`, `search`, else `unknown`; `lib/growth/pickSource.ts`, bound to
@@ -578,7 +585,7 @@ export const getDistinctEvidenceLevels = unstable_cache(async () => { ... }, ['d
 | Workflow | Schedule | Purpose |
 |----------|----------|---------|
 | daily-sync.yml | 06:00 UTC daily | Fetch new PubMed articles |
-| enrich-articles.yml | 07:00 UTC daily | Enrich pending articles (1h after sync); then job `score` rates unscored Growth OS candidates (`scripts/score-growth-articles.mts`, growth-004) |
+| enrich-articles.yml | 07:00 UTC daily | Enrich pending articles (1h after sync); then job `score` rates unscored Growth OS candidates and compares them with recent posts (`scripts/score-growth-articles.mts`, growth-004 / 007) |
 | backfill-articles.yml | Manual | Historical article import |
 | weekly-digest.yml | Friday 10:00 UTC | Send email digest |
 | growth-daily-reminder.yml | 03:00 UTC daily | Slack reminder for content post |

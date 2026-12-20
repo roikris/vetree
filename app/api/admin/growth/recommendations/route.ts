@@ -34,7 +34,7 @@ export async function GET() {
       process.env.SUPABASE_SERVICE_ROLE_KEY!
     )
 
-    const { ranked, degraded, scoredCount, scoringErrors, restingCount, staleUnscoredCount } = await rankGrowthCandidates(supabase)
+    const { ranked, similar, degraded, scoredCount, scoringErrors, restingCount, staleUnscoredCount } = await rankGrowthCandidates(supabase)
     const recommendations = pickRecommendations(ranked)
 
     // The log is what later decisions are learned against — no log, no set
@@ -65,6 +65,8 @@ export async function GET() {
       scoring_errors: scoringErrors.length,
       resting_count: restingCount,
       stale_unscored_count: staleUnscoredCount,
+      // hidden, not recommended: never part of the logged set (3 logged days would rest an article nobody saw)
+      similar: similar.map(s => ({ id: s.id, title: s.title, source_journal: s.source_journal, reason: s.repeatReason, post: s.post })),
     })
   } catch (error: any) {
     console.error('[growth/recommendations] Error:', error)

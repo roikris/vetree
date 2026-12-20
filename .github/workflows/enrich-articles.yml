@@ -45,22 +45,26 @@ jobs:
     needs: enrich
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # the script stops itself and alerts after 17 minutes; setup steps are capped at 11 together
+    timeout-minutes: 30
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        timeout-minutes: 2
 
       # Node 22: supabase-js needs a native WebSocket (Node 20 has none; the enrich job passes `ws` instead)
       - name: Setup Node.js
         uses: actions/setup-node@v4
+        timeout-minutes: 3
         with:
           node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies
         run: npm ci
+        timeout-minutes: 6
 
       - name: Score unscored candidates
         run: npx tsx scripts/score-growth-articles.mts

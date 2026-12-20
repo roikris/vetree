@@ -84,6 +84,9 @@ failed state pushes and lost branches; fresh-clone + dry-run retirement in rollo
   never leaves a half-done local state; a per-checkout mutex serialises state / lock / unlock.
   Origin: session 20261005-1630 overwrote a held lock that was written by hand (reverted 52fed24).
   Plan review: 3 rounds (Codex), cap reached; Roi chose to fold in round 3 and verify in code review.
+- D13 (Roi, 2026-12-20, growth-007) Still significant BLOCKING issues after review round 3 → a consultation round
+  with the other agent (its own solution first, then its view of the worker's), evaluated as a separate option
+  before choosing a way forward; Roi decides. Amends D11's "then stop and ask Roi". Details: review-checklist.md §2.
 - D11 (Roi, 2026-10-05) Review token budget — all of: risk tiers (0 none / 1 one focused round at
   medium effort / 2 full loop at high effort for the sensitive areas: auth/sessions, Supabase writes
   + migrations, security + secrets, paid AI calls, email sending, the harness); round 2+ reviews

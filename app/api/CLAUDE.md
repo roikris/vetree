@@ -262,6 +262,14 @@ Article choice is shared with the recommendations panel: `rankGrowthCandidates()
    - Passed over (growth-003, Roi 2026-10-21): shown in the panel (`growth_recommendation_sets`) on 3 different
      Israel days before today with no post or dismissal → out for 14 days, then counted afresh
      (`lib/growth/passedOver.ts`); the panel shows "N resting"
+   - Similar to a recent post (growth-007, Roi 2026-12-19): Claude judged it to repeat something posted in the last 182
+     days (same specific question, same takeaway — another study or journal doesn't make it new) → hidden from the panel
+     and the auto-pick; the panel lists it under "N hidden: similar to recent posts" with the post it repeats, and "Use
+     anyway" picks it. `lib/growth/topicRepeat.ts`, verdicts cached in `growth_topic_checks` (migration 096), written only
+     by the daily `score` job (only pairs not compared yet; an edited article or post is compared again; not yet
+     compared → stays in). Crowd favorites are exempt. "Posted" here = an approved row, an `already_published`
+     dismissal, or ≥ 3 likely-human social clicks. Before changing `TOPIC_PROMPT`: run
+     `scripts/calibrate-topic-repeats.mts` (Roi's labelled examples + a backtest) and bump `TOPIC_PROMPT_VERSION`
    - Rank: Claude-scored articles first, by max(practice, talk, wow) (0–10 each, cached in
      `growth_article_scores`, `lib/growth/scoring.ts`); evidence tier then recency break ties.
      Unscored articles only fill in behind (0.5 recency + 0.5 evidence). Validated offline

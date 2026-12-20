@@ -265,6 +265,11 @@
         }
       }
     },
+    "public.growth_topic_checks": {
+      "rls": true,
+      "forced": false,
+      "policies": {}
+    },
     "public.growth_trial_posts": {
       "rls": true,
       "forced": false,
