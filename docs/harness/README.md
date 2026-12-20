@@ -105,7 +105,8 @@ so "local" is never isolated.
   the evidence. Never run Playwright as a baseline check.
 - Review by the **other** agent (CLAUDE.md): Claude Code worked → Codex reviews; Codex worked →
   Claude Code reviews. **Tier, rounds, context, output and prompts: [`review-checklist.md`](review-checklist.md)**
-  — tier 1 one focused round, tier 2 (sensitive areas) up to 3 rounds, round 2+ on the delta only.
+  — tier 1 one focused round, tier 2 (sensitive areas) up to 3 rounds, round 2+ on the delta only;
+  still blocking after round 3 → a consultation round with the other agent, then Roi chooses.
   Mark the PR ready once, when done.
 - `passing` = verified on the PR head, evidence recorded (with that SHA). Only Roi merges.
 - After every successful push: update the item's `head_sha`.

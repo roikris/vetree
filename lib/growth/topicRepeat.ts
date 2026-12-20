@@ -99,53 +99,36 @@ export async function loadTopicChecks(supabase: SupabaseClient, articles: TopicA
 /** matches: posted article id → why */
 export type TopicVerdict = { id: string; matches: Record<string, string | null> }
 
-/**
- * The last top-level JSON array of verdict objects in a reply. Claude sometimes writes a sentence before the array,
- * wraps it in a markdown fence, or corrects itself with a second array. Arrays nested inside one are never considered.
- */
-function lastVerdictArray(raw: string): Record<string, unknown>[] | null {
-  let found: Record<string, unknown>[] | null = null
-  for (let i = raw.indexOf('['); i >= 0; i = raw.indexOf('[', i)) {
-    let depth = 0, inString = false, end = -1
-    for (let j = i; j < raw.length && end < 0; j++) {
-      const ch = raw[j]
-      if (inString) { if (ch === '\\') j++; else if (ch === '"') inString = false }
-      else if (ch === '"') inString = true
-      else if (ch === '[') depth++
-      else if (ch === ']' && --depth === 0) end = j + 1
-    }
-    if (end < 0) { i++; continue }
-    try {
-      const value: unknown = JSON.parse(raw.slice(i, end))
-      if (Array.isArray(value) && value.length && value.every(v => typeof v?.id === 'string')) found = value
-      i = end
-    } catch { i++ }
-  }
-  return found
-}
+const strictObject = (properties: Record<string, unknown>) =>
+  ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false })
+/** The API enforces this format, so a reply is one JSON value: no prose, no second "corrected" list to choose between.
+ *  Required properties are written in this order: what each paper is about comes before "same". */
+const VERDICT_FORMAT = { type: 'json_schema', schema: strictObject({
+  verdicts: { type: 'array', items: strictObject({
+    id: { type: 'string' },
+    close: { type: 'array', items: strictObject({
+      post: { type: 'string' }, candidate_about: { type: 'string' }, post_about: { type: 'string' }, same: { type: 'boolean' },
+    }) },
+  }) },
+}) }
 
-/** Parse + validate one reply. Omitted candidates and malformed entries stay unchecked; unknown post ids are rejected. */
+/**
+ * Validate one reply. The format can't rule out contradictions, so anything ambiguous leaves that candidate unchecked
+ * (asked again, then reported): listed twice, an unknown post, the same post twice, or a blank description.
+ */
 export function parseVerdicts(raw: string, candidateIds: string[], postIds: string[]): TopicVerdict[] {
-  const parsed = lastVerdictArray(raw)
-  if (!parsed) throw new Error('topic reply has no JSON array')
-  const wanted = new Set(candidateIds)
+  const { verdicts } = JSON.parse(raw) as { verdicts: { id: string; close: { post: string; candidate_about: string; post_about: string; same: boolean }[] }[] }
   const known = new Set(postIds)
-  const out = new Map<string, TopicVerdict>()
-  for (const r of parsed) {
-    const id = r?.id
-    if (typeof id !== 'string' || !wanted.has(id) || out.has(id) || !Array.isArray(r.close)) continue
-    const close = r.close as Record<string, unknown>[]
-    const about = (c: Record<string, unknown>) => typeof c.candidate_about === 'string' ? c.candidate_about.trim().slice(0, 300) : ''
-    // a repeat must say why: without it the candidate stays unchecked and is asked again
-    if (!close.every(c => typeof c?.post === 'string' && known.has(c.post) && typeof c.same === 'boolean' && (!c.same || about(c)))) continue
-    const matches: TopicVerdict['matches'] = {}
-    for (const c of close) {
-      if (c.same !== true || c.post === id) continue
-      matches[c.post as string] = about(c)
-    }
-    out.set(id, { id, matches })
+  const out: TopicVerdict[] = []
+  for (const id of new Set(candidateIds)) {
+    const mine = verdicts.filter(v => v.id === id)
+    if (mine.length !== 1) continue
+    const { close } = mine[0]
+    if (new Set(close.map(c => c.post)).size !== close.length) continue
+    if (!close.every(c => known.has(c.post) && c.candidate_about.trim() && c.post_about.trim())) continue
+    out.push({ id, matches: Object.fromEntries(close.filter(c => c.same && c.post !== id).map(c => [c.post, c.candidate_about.trim().slice(0, 300)])) })
   }
-  return [...out.values()]
+  return out
 }
 
 /** One Claude call: which of `posts` does each candidate repeat? No database access. */
@@ -153,15 +136,18 @@ export async function judgeTopics(candidates: TopicArticle[], posts: TopicArticl
   const Anthropic = (await import('@anthropic-ai/sdk')).default
   const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
   const line = (a: TopicArticle) => JSON.stringify({ id: a.id, title: a.title, bottom_line: a.clinical_bottom_line })
-  // the posts are the same for every batch of a run: cached after the first call (the SDK's types predate cache_control)
+  // the posts are the same for every batch of a run: cached after the first call (the SDK's types predate cache_control and output_config)
   const system = [{ type: 'text' as const, text: `${TOPIC_PROMPT}\n\nPOSTED (one JSON per line):\n${posts.map(line).join('\n')}`, cache_control: { type: 'ephemeral' } }]
   const res = await anthropic.messages.create({
     ...NO_UPFRONT_THINKING,
+    ...({ output_config: { format: VERDICT_FORMAT } } as unknown as Record<string, never>),
     model: CLAUDE_MODEL,
     max_tokens: 8000,
     system,
-    messages: [{ role: 'user', content: `CANDIDATES (one JSON per line):\n${candidates.map(line).join('\n')}\n\nReturn ONLY a JSON array, no text before or after it, covering every candidate: [{"id":"<candidate id>","close":[{"post":"<posted id>","candidate_about":"<max 100 characters>","post_about":"<max 100 characters>","same":true|false}]}]. List EVERY posted article it repeats, plus at most 2 that only come close. Use "close":[] when nothing comes close.` }],
+    messages: [{ role: 'user', content: `CANDIDATES (one JSON per line):\n${candidates.map(line).join('\n')}\n\nCover every candidate exactly once. In "close", list EVERY posted article it repeats, plus at most 2 that only come close, each post once; leave it empty when nothing comes close. Each "about" is at most 100 characters.` }],
   }, { signal, maxRetries: 0 })
+  // only a finished reply is guaranteed to follow the format (a refusal or a cut-off one is not)
+  if (res.stop_reason !== 'end_turn') throw new Error(`topic reply ended early: ${res.stop_reason}`)
   return parseVerdicts(responseText(res), candidates.map(c => c.id), posts.map(p => p.id))
 }
 

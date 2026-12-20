@@ -33,19 +33,20 @@ test('repeatedPost: newest matching post; a changed post text, an expired post o
   assert.equal(repeatedPost('c', undefined, posts, map(art('p1'))), null)
 })
 
-test('parseVerdicts: prose or fences around the array are fine; unknown ids and malformed entries stay unchecked', () => {
-  const raw = 'Note [1] first.\n```json\n[{"id":"a","close":[{"post":"p","candidate_about":"drug X in cats","post_about":"drug X","same":true},{"post":"q","same":false}]},{"id":"b","close":[{"post":"nope","same":true}]},{"id":"c"},{"id":"x","close":[]},{"id":"d","close":[]},{"id":"e","close":[{"post":"p","candidate_about":" ","same":true}]}]\n```'
-  assert.deepEqual(parseVerdicts(raw, ['a', 'b', 'c', 'd', 'e'], ['p', 'q']), [
-    { id: 'a', matches: { p: 'drug X in cats' } }, { id: 'd', matches: {} }])
-  // a self-corrected reply: the second array counts
-  assert.deepEqual(parseVerdicts('[{"id":"a","close":[{"post":"zz","same":false}]}]\n\nCorrection:\n[{"id":"a","close":[]}]', ['a'], ['p']), [{ id: 'a', matches: {} }])
-  // pretty-printed, with a nested list opening on its own line
-  assert.deepEqual(parseVerdicts('[\n  {\n    "id": "a",\n    "close":\n    []\n  },\n  {\n    "id": "b",\n    "close":\n    [\n      { "post": "p", "candidate_about": "x", "same": true }\n    ]\n  }\n]', ['a', 'b'], ['p']),
-    [{ id: 'a', matches: {} }, { id: 'b', matches: { p: 'x' } }])
-  // key order doesn't matter, nor do brackets inside strings
-  assert.deepEqual(parseVerdicts('[{"close":[{"same":true,"post":"p","candidate_about":"dogs [n=3]"}],"id":"a"}]', ['a'], ['p']), [{ id: 'a', matches: { p: 'dogs [n=3]' } }])
-  assert.throws(() => parseVerdicts('[{"id":"a","close":[', ['a'], ['p']), /no JSON array/)
-  assert.throws(() => parseVerdicts('I cannot do that', ['a'], ['p']), /no JSON array/)
+test('parseVerdicts: contradictory or incomplete answers leave that candidate unchecked, the others count', () => {
+  const c = (post: string, same: boolean, candidate_about = 'drug X in cats', post_about = 'drug X') => ({ post, candidate_about, post_about, same })
+  const v = (id: string, ...close: object[]) => ({ id, close })
+  const parse = (...verdicts: object[]) => parseVerdicts(JSON.stringify({ verdicts }), ['a', 'b'], ['p', 'q', 'a'])
+  const b = { id: 'b', matches: {} }
+  assert.deepEqual(parse(v('a', c('p', true), c('q', false)), v('b'), v('stranger')), [{ id: 'a', matches: { p: 'drug X in cats' } }, b])
+  assert.deepEqual(parse(v('a'), v('b'), v('a', c('p', true))), [b])                  // listed twice
+  assert.deepEqual(parse(v('a', c('p', true), c('p', false)), v('b')), [b])           // same post twice
+  assert.deepEqual(parse(v('a', c('nope', false)), v('b')), [b])                      // unknown post
+  assert.deepEqual(parse(v('a', c('p', true, ' ')), v('b')), [b])                     // blank descriptions
+  assert.deepEqual(parse(v('a', c('p', false, 'x', '')), v('b')), [b])
+  assert.deepEqual(parse(v('a', c('a', true)), v('b')), [{ id: 'a', matches: {} }, b]) // never a repeat of itself
+  assert.deepEqual(parse(v('b')), [b])                                                // omitted
+  assert.throws(() => parseVerdicts('I cannot do that', ['a'], ['p']))
 })
 
 /** In-memory growth_topic_checks */

@@ -32,7 +32,9 @@
   (state commits; typo/formatting fixes that can't change meaning, never in a sensitive file) none; tier 1 (small, no sensitive area) one focused round at
   medium effort; tier 2 (auth/sessions, Supabase writes + migrations, security + secrets, paid AI
   calls, email sending, the harness and every rule/policy document) full loop at high effort, **max
-  3 rounds** — then stop and ask Roi; a sensitive area always overrides tiers 0 and 1 (exception 1's
+  3 rounds** — still significant BLOCKING issues after round 3 → stop patching, hold a **consultation round** with the other agent
+  (its own solution first, then its view of yours), evaluate that input as a separate option, and bring Roi the comparison + a
+  recommendation before choosing the way forward (Roi, 2026-12-20; checklist §2); a sensitive area always overrides tiers 0 and 1 (exception 1's
   state commits on `harness-state` stay review-free). Round 2+ reviews only the delta since the last reviewed commit. Reviewers get the diff, the
   checklist and only the relevant CLAUDE.md sections; output is BLOCKING / NON-BLOCKING only.
 - **Merge only on Roi's explicit word for that specific PR.** A green smoke run, a finished review,
