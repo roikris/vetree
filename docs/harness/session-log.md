@@ -1422,3 +1422,27 @@ Newest at the bottom. The same entries (latest few) appear in primer.md → Rece
 - Lesson: on Nano, "shared hit" first-touch cost ~0.8 ms/page = swapped shared buffers; read memory via
   `/customer/v1/privileged/metrics` (service role basic auth).
 - Next best step: Roi decides compute; after the next deploy confirm x-vercel-id ends in dub1 and 24 h logs clean.
+
+### Session 20261219-1743-claude-2a68 · 2026-12-19 → 12-20 · Claude Code · growth-007 (merged; repeated topics hidden) + consultation rule (D13)
+- Goal: Roi — "the daily post recommendation agent is recycling posted posts again"; then "do 2 and 3 skip 1" (hide near-identical
+  topics for 6 months, calibrated on Roi's examples; NOT the "did you post this?" reminder).
+- Completed: lib/growth/topicRepeat.ts (Claude compares each eligible article with the posts of the last 182 days, daily `score` job
+  only), migration 096 growth_topic_checks, panel section "N hidden: similar to recent posts", calibration script. Reply format
+  enforced by the API (structured outputs, output_config.format) after free-text parsing failed review repeatedly.
+  Rule D13 (Roi 2026-12-20): significant BLOCKING issues after review round 3 -> consultation round with the other agent.
+- Start state: main 691ada4; lock taken by this session.
+- Verification: cause — hypercalcaemia (pubmed-43082252) was generated 11-29 but no "mark posted" request was sent (browser side,
+  unknown why; only such gap 11-20..12-19), plus three near-identical topics. Calibration 11/11 in 5 runs; live batches 20 x 171 posts
+  20/20 covered, max 2,031 of 8,000 output tokens; 229 unit tests, build. #174 checks green (45 smoke passed, 16 skipped).
+  After merge: deploy health check success; acl/rls/schema audits PASS; first run 2026-12-20 13:01 UTC (50628295993) compared
+  357 + 3 on retry = 360/360 in ~2 min; 6 hidden, 356 offered.
+- Review: Codex · tier 2 high · plan + 5 code rounds (4th and 5th approved by Roi) + 1 consultation ·
+  37k + 52k + 31k + 31k + 24k + 29k, consultation 41k tokens · BLOCKING: none (after r5 only a one-phrase doc wording fix it asked for).
+- Commits / PR: #174 squash-merged a113ee6 on Roi's word. Migration 096 pushed 2026-12-19 on Roi's yes.
+- Pending Roi approvals: compute upgrade (purchase); Admin digest dry run (sec-005).
+- Known risks / unresolved: the new panel section was not opened in a browser (opening the panel logs a shown set) — Roi looks.
+  The unmarked-post gap itself is not fixed (Roi skipped item 1). Trial pool changed from 2026-12-20 13:04 UTC
+  (ranking_policy max-dimension-v2-topic-rest) — January analysis. perf-003 / dub1 follow-up log check still open.
+- Lesson: a migration pushed before its merge makes the daily audits on main alarm until the merge (12-20 11:24 UTC run red, expected).
+  Ask how the model is called, not only how its reply is read: structured outputs removed the whole parser.
+- Next best step: Roi checks the panel's hidden section; then perf-003 24 h log check (x-vercel-id ends in dub1, Postgres timeouts).

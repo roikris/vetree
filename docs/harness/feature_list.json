@@ -1,6 +1,6 @@
 {
   "project": "vetree",
-  "last_updated": "2026-12-03",
+  "last_updated": "2026-12-20",
   "rules": {
     "single_active_feature": true,
     "passing_requires_evidence": true,
@@ -2632,6 +2632,59 @@
       "wip_sha": null,
       "expected_failures": [],
       "notes": "Roi 2026-12-11 'Yes, go ahead' (plan steps 1+2). Feed 57014 left: same memory-pressure cause; compute size + dub1 region are Roi's calls. ANALYZE articles awaits Roi's OK. Merged 2026-12-11. Left: compute upgrade (Roi, purchase); redeploy for dub1; 24 h log check."
+    },
+    {
+      "id": "growth-007",
+      "priority": 1,
+      "area": "growth",
+      "type": "feat",
+      "title": "Hide recommendations that repeat a topic posted in the last 182 days",
+      "user_visible_behavior": "The panel and auto-pick no longer offer an article that says the same as a recent post; it is listed under 'N hidden: similar to recent posts' with 'Use anyway'",
+      "status": "merged",
+      "verification": [
+        {
+          "step": "scripts/calibrate-topic-repeats.mts: Roi's 11 labels right in all 5 runs",
+          "target": "production",
+          "db_reads": "growth_agent_memory, articles",
+          "db_writes": "none",
+          "paid_calls": true
+        },
+        {
+          "step": "Migration 096 -> Roi's yes for db push -> schema-snapshot -> acl/rls/schema audits PASS",
+          "target": "production",
+          "db_reads": "catalog",
+          "db_writes": "growth_topic_checks (new)",
+          "paid_calls": false
+        },
+        {
+          "step": "First score job after the merge compares every eligible article",
+          "target": "production",
+          "db_reads": "articles, growth_*",
+          "db_writes": "growth_topic_checks",
+          "paid_calls": true
+        },
+        {
+          "step": "Roi opens the panel and checks the hidden section",
+          "target": "production",
+          "db_reads": "growth_*",
+          "db_writes": "growth_recommendation_sets (normal use)",
+          "paid_calls": false
+        }
+      ],
+      "evidence": [
+        "11/11 labels in 5 runs with structured outputs (2026-12-20); 3-4 of 80 posts in the 90-day backtest (older reply format)",
+        "20 x 171 live batches: 20/20 covered, max 2,031 of 8,000 output tokens",
+        "229 unit tests, build, #174 checks green on 1ff368e",
+        "Codex tier 2: plan + 5 rounds + consultation, BLOCKING none at r5",
+        "096 applied 2026-12-19 on Roi's yes; audits PASS before and after the merge",
+        "#174 squash-merged a113ee6 on Roi's word 2026-12-20; health check success; run 50628295993: 360/360 compared, 6 hidden, 356 offered"
+      ],
+      "branch": "feat/growth-007-topic-repeats",
+      "pr": 174,
+      "head_sha": "a113ee6",
+      "wip_sha": null,
+      "expected_failures": [],
+      "notes": "Roi 2026-12-19 'do 2 and 3 skip 1': no reminder for unmarked posts. Panel section not yet seen in a browser. Trial pool changed from 2026-12-20 13:04 UTC."
     }
   ]
 }
