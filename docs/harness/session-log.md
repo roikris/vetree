@@ -1446,3 +1446,21 @@ Newest at the bottom. The same entries (latest few) appear in primer.md → Rece
 - Lesson: a migration pushed before its merge makes the daily audits on main alarm until the merge (12-20 11:24 UTC run red, expected).
   Ask how the model is called, not only how its reply is read: structured outputs removed the whole parser.
 - Next best step: Roi checks the panel's hidden section; then perf-003 24 h log check (x-vercel-id ends in dub1, Postgres timeouts).
+
+### Session 20261226-0742-claude-d35f · 2026-12-26 · Claude Code · sec-006 (merged; es-toolkit advisory fixed)
+- Goal: Roi — "we have a high level threat from our security agent run on thursday. fix".
+- Completed: #175 lockfile-only es-toolkit 1.45.1 -> 1.54.0 (recharts 3.8.0 dependency, range ^1.39.3) for GHSA-mc5p-3gj7-h877
+  (compat `template` code injection, affected >=1.26.0 <1.53.1). security-acknowledged.json untouched.
+- Start state: main a113ee6; lock free.
+- Verification: security_reports 2026-12-24 23:17 UTC scheduled, severity high, 1 finding (this advisory); 12-17 clean.
+  Not reachable: no first-party import; recharts imports only compat get/isPlainObject/last/maxBy/minBy/omit/range/sortBy/
+  sumBy/throttle/uniqBy. After update: npm audit 0 high / 0 critical (34 moderate); npm audit signatures verified (1.54.0
+  released 2026-12-11 by the project's GitHub Actions OIDC publisher, same as 1.45.1); build; 229 unit tests; #175 checks
+  green (replay new/old, scope, smoke); merged eb2e3bf on Roi's word; post-deploy health check success.
+- Review: Codex · tier 2 high · 1 round · 11k tokens · BLOCKING: none, NON-BLOCKING: none.
+- Commits / PR: #175 squash-merged eb2e3bf on Roi's word.
+- Pending Roi approvals: compute upgrade (purchase); Admin digest dry run (sec-005); growth-007 panel look.
+- Known risks / unresolved: npm audit moderate count 32 -> 34, still untriaged.
+- Lesson: a fresh high advisory can land between weekly scans (12-17 clean, 12-24 high) — a lockfile-only update within the
+  parent's range was enough; check release date + publisher before taking the newest version.
+- Next best step: confirm Thursday 12-31's security scan is clean; then the moderate npm audit triage or eslint-config-next 16.4.x.

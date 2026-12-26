@@ -1,6 +1,6 @@
 {
   "project": "vetree",
-  "last_updated": "2026-12-20",
+  "last_updated": "2026-12-26",
   "rules": {
     "single_active_feature": true,
     "passing_requires_evidence": true,
@@ -2685,6 +2685,51 @@
       "wip_sha": null,
       "expected_failures": [],
       "notes": "Roi 2026-12-19 'do 2 and 3 skip 1': no reminder for unmarked posts. Panel section not yet seen in a browser. Trial pool changed from 2026-12-20 13:04 UTC."
+    },
+    {
+      "id": "sec-006",
+      "priority": 1,
+      "area": "security",
+      "type": "fix",
+      "title": "es-toolkit GHSA-mc5p-3gj7-h877 (high) from the 2026-12-24 security scan",
+      "user_visible_behavior": "None; the weekly security scan no longer reports a high dependency advisory",
+      "status": "merged",
+      "verification": [
+        {
+          "step": "Read the 2026-12-24 security report; npm ls / npm audit; check first-party and recharts use of compat template",
+          "target": "local + production (read)",
+          "db_reads": "security_reports",
+          "db_writes": "none",
+          "paid_calls": false
+        },
+        {
+          "step": "npm update es-toolkit within recharts' range; audit, signatures, build, unit tests; Codex tier 2; PR smoke",
+          "target": "local + PR",
+          "db_reads": "none",
+          "db_writes": "none",
+          "paid_calls": false
+        },
+        {
+          "step": "Next Thursday scan reports no dependency finding",
+          "target": "production",
+          "db_reads": "security_reports",
+          "db_writes": "none",
+          "paid_calls": false
+        }
+      ],
+      "evidence": [
+        "security_reports 2026-12-24 23:17 UTC: high, 1 finding (GHSA-mc5p-3gj7-h877, es-toolkit 1.45.1 via recharts 3.8.0)",
+        "Not reachable: no first-party es-toolkit import; recharts uses compat get/isPlainObject/last/maxBy/minBy/omit/range/sortBy/sumBy/throttle/uniqBy only",
+        "es-toolkit 1.54.0: npm audit 0 high / 0 critical (34 moderate); signatures verified; build; 229 unit tests",
+        "Codex tier 2 high r1: BLOCKING none, NON-BLOCKING none (11k tokens)",
+        "#175 checks green; squash-merged eb2e3bf on Roi's word 2026-12-26; post-deploy health check success"
+      ],
+      "branch": "fix/sec-006-es-toolkit",
+      "pr": 175,
+      "head_sha": "eb2e3bf",
+      "wip_sha": null,
+      "expected_failures": [],
+      "notes": "Lockfile only; security-acknowledged.json untouched. Left: confirm the 2026-12-31 scan."
     }
   ]
 }
