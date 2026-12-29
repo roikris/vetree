@@ -190,7 +190,7 @@ early. This does NOT use `EXCLUDED_USER_IDS` / `excludedUsersOrFilter()`.
 ```ts
 // Event names in use: save_intent_arrived, save_intent_auth_shown, save_intent_completed,
 // save_intent_resolved, signup_step_viewed, signup_step_completed, signup_error, wall_shown,
-// synthesis_eligible | _seen | _citation_click | _e1_view | _client_error | _busy_timeout (synthesis-001: detail
+// synthesis_eligible | _unenrolled | _seen | _citation_click | _e1_view | _client_error | _busy_timeout (synthesis-001: detail
 // reduced to a per-event allowlist, lib/analytics/synthesisDetail.ts; any other synthesis_* name is refused)
 // Body: { event_name: string, article_id?: string, detail?: Record<string, unknown> }
 // Always fire-and-forget — route never returns error to caller

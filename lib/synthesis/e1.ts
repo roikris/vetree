@@ -66,32 +66,62 @@ export function ensureUnit(
 }
 
 /**
- * Called by the typed-submission paths just before they navigate. `from` = the address being left (path + query):
- * a submission that does not change the address (the same search again) starts no new results page, and its marker
- * must not be picked up by a later reload of that same address.
+ * The current page load (document): a fresh id per load, so a reload or a new tab is a different document. Used to
+ * bind a typed-search marker to the page that set it.
  */
-export function markTypedSearch(storage: StorageLike | null | undefined, query: string, from: string, now = Date.now()): void {
+export const DOCUMENT_ID: string = typeof window !== 'undefined' ? newUuid() : ''
+
+/**
+ * Called by the typed-submission paths just before they navigate. `from` = the address being left (path + query): a
+ * submission that does not change the address starts no new results page. `sameDocument` = true for an in-app
+ * navigation (the search box: router.push), false for a full page load (the landing page's GET form).
+ */
+export function markTypedSearch(
+  storage: StorageLike | null | undefined, query: string, from: string, sameDocument: boolean, now = Date.now(),
+): void {
   const q = query.trim()
   if (!q) return
-  try { storage?.setItem(E1_PENDING_KEY, JSON.stringify({ query: q, from, at: now })) } catch { /* unavailable */ }
+  try {
+    storage?.setItem(E1_PENDING_KEY, JSON.stringify({ query: q, from, doc: sameDocument ? DOCUMENT_ID : null, at: now }))
+  } catch { /* unavailable */ }
 }
 
 /**
- * True once for the search the reader just typed: the marker names this query, was set on a different address than
- * this one (a real navigation happened), and is at most 60 s old. Every results page consumes the marker on arrival
- * (chips included), whatever the answer — so a reload, back / forward or a later link never counts as typed.
+ * Where the reader is now: the address, this document's id, how this document was loaded (Navigation Timing type:
+ * 'navigate' | 'reload' | 'back_forward' | …) and whether it is the first results page of this document.
  */
-export function consumeTypedSearch(storage: StorageLike | null | undefined, query: string, here: string, now = Date.now()): boolean {
+export type ArrivalContext = { here: string; doc: string; navType: string; firstInDocument: boolean }
+
+/**
+ * True once for the search the reader just typed. The marker must name this query, be at most 60 s old, have been set
+ * on a different address (a real navigation happened), and belong to this navigation:
+ * - set by the search box (in-app) → this same document — a reload or a new tab is another document;
+ * - set by the landing form (full load) → this document was loaded by that navigation ('navigate', not a reload or
+ *   back / forward) and this is its first results page.
+ * Every results page consumes the marker on arrival (chips included), whatever the answer.
+ */
+export function consumeTypedSearch(storage: StorageLike | null | undefined, query: string, ctx: ArrivalContext, now = Date.now()): boolean {
   try {
     const raw = storage?.getItem(E1_PENDING_KEY)
     if (!raw) return false
     storage?.removeItem(E1_PENDING_KEY)
     const v = JSON.parse(raw)
     const age = now - Number(v?.at)
-    return typeof v?.query === 'string' && v.query === query.trim() && typeof v?.from === 'string' && v.from !== here &&
-      age >= 0 && age <= E1_PENDING_MAX_MS
+    if (typeof v?.query !== 'string' || v.query !== query.trim()) return false
+    if (typeof v?.from !== 'string' || v.from === ctx.here || !(age >= 0 && age <= E1_PENDING_MAX_MS)) return false
+    return typeof v.doc === 'string' ? v.doc === ctx.doc : ctx.navType === 'navigate' && ctx.firstInDocument
   } catch {
     return false
+  }
+}
+
+/** How this document was loaded (Navigation Timing); 'navigate' when the browser cannot say */
+export function documentNavigationType(): string {
+  try {
+    const entry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+    return entry?.type ?? 'navigate'
+  } catch {
+    return 'navigate'
   }
 }
 
@@ -225,10 +255,12 @@ export type E1Analysis = {
  * An enrolled search has the outcome when a view with the same (search_id, unit_id) was recorded no later than 30
  * minutes after its enrollment — counted once, however many views or devices. No lower bound: a tagged view can only
  * follow the search on screen, and both writes are fire-and-forget, so the view's row may land first. Duplicate
- * eligible rows for a search_id count once. Below E1_MIN_UNITS browsers in either arm, shares and intervals are not
+ * eligible rows for a search_id count once; a search withdrawn by synthesis_unenrolled (the flags said paused / off
+ * after enrollment was recorded) does not count. Below E1_MIN_UNITS browsers in either arm, shares and intervals are not
  * given (counts only).
  */
-export function analyzeE1(eligible: E1EventRow[], views: E1EventRow[]): E1Analysis {
+export function analyzeE1(eligible: E1EventRow[], views: E1EventRow[], unenrolled: E1EventRow[] = []): E1Analysis {
+  const withdrawn = new Set(unenrolled.map(r => r.detail?.search_id).filter(isUuid))
   const viewTimes = new Map<string, number[]>()
   for (const v of views) {
     const s = v.detail?.search_id, u = v.detail?.unit_id
@@ -239,7 +271,7 @@ export function analyzeE1(eligible: E1EventRow[], views: E1EventRow[]): E1Analys
   const searches = new Map<string, { unit: string; arm: E1Arm; t: number }>()
   for (const e of [...eligible].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))) {
     const s = e.detail?.search_id, u = e.detail?.unit_id, arm = e.detail?.arm
-    if (!isUuid(s) || !isUuid(u) || !isArm(arm) || searches.has(s)) continue
+    if (!isUuid(s) || !isUuid(u) || !isArm(arm) || searches.has(s) || withdrawn.has(s)) continue
     searches.set(s, { unit: u, arm, t: Date.parse(e.created_at) })
   }
   const hasView = (searchId: string, s: { unit: string; t: number }) =>

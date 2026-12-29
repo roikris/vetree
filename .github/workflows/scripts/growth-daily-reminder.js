@@ -43,7 +43,9 @@ function phase(now) {
 /** Distinct enrolled searches per arm from synthesis_eligible rows ({detail}) — the dashboard's rule (lib/synthesis/e1.ts) */
 function enrolledPerArm(rows) {
   const arms = new Map()
+  const withdrawn = new Set(rows.filter(r => r.event_name === 'synthesis_unenrolled').map(r => (r.detail || {}).search_id))
   for (const r of rows) {
+    if (r.event_name === 'synthesis_unenrolled' || withdrawn.has((r.detail || {}).search_id)) continue
     const d = r.detail || {}
     if (!UUID_RE.test(d.search_id || '') || !UUID_RE.test(d.unit_id || '') || (d.arm !== 'auto' && d.arm !== 'button')) continue
     if (!arms.has(d.search_id)) arms.set(d.search_id, d.arm)
@@ -129,8 +131,8 @@ async function sendDailyReminder() {
     const rows = []
     for (let from = 0; ; from += 1000) {
       const { data, error } = await supabase.from('analytics_events')
-        .select('detail')
-        .eq('event_name', 'synthesis_eligible')
+        .select('event_name, detail')
+        .in('event_name', ['synthesis_eligible', 'synthesis_unenrolled'])
         .is('bot_name', null)
         .or(excludedUsersOrFilter(testUserId))
         .or('traffic_class.is.null,user_id.not.is.null')

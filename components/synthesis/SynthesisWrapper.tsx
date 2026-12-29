@@ -6,7 +6,10 @@ import { SynthesisPanel } from './SynthesisPanel'
 import { useFeatureFlags, isFeatureEnabled } from '@/lib/hooks/useFeatureFlags'
 import { searchVia } from '@/lib/search/chips'
 import { e1Phase } from '@/lib/synthesis/experiment'
-import { consumeTypedSearch, currentAddress, decideArrival, ensureUnit, readUnit, type E1Search, type E1Unit, type SynthesisTrigger } from '@/lib/synthesis/e1'
+import {
+  consumeTypedSearch, currentAddress, decideArrival, documentNavigationType, ensureUnit, readUnit, DOCUMENT_ID,
+  type E1Search, type E1Unit, type SynthesisTrigger,
+} from '@/lib/synthesis/e1'
 import { newUuid } from '@/lib/utils/uuid'
 import { E1SearchContext } from '@/lib/synthesis/e1Context'
 import { sendSynthesisEvent } from '@/lib/synthesis/sendEvent'
@@ -19,6 +22,9 @@ type SynthesisWrapperProps = {
   /** the search has no filter beyond its default species filter — only such searches are enrolled in E1 */
   unfiltered?: boolean
 }
+
+// Results pages shown in this document so far (a landing-form marker is valid only for the first one)
+let resultsPagesInDocument = 0
 
 const safeStorage = (kind: 'localStorage' | 'sessionStorage'): Storage | null => {
   try { return window[kind] } catch { return null }
@@ -41,9 +47,9 @@ function SynthesisArrival({ searchQuery, children, isLoggedIn, view, unfiltered 
   const decidedRef = useRef(false)
   const seenSentRef = useRef(false)
   const [searchId] = useState(() => newUuid())
-  // Set on mount, before the flags are read: whether this arrival is a typed search, and the provisional enrollment
-  // (unit + search id). Result links are tagged from then on, so an early "open in new tab" is still attributable;
-  // synthesis_eligible is sent only once the flags confirm (not paused) — a tagged view without it counts for nothing.
+  // Set on mount, before the flags are read: whether this arrival is a typed search, and the enrollment (unit + search
+  // id). synthesis_eligible is sent right away (keepalive: it survives an immediate click away) and the result links
+  // are tagged from then on. If the flags then say paused / off, synthesis_unenrolled withdraws it and the tag goes.
   const typedRef = useRef<{ typed: boolean; unit: E1Unit | null } | null>(null)
   const [provisional, setProvisional] = useState<E1Search | null>(null)
   // The arrival's decision (null until the flags are in) and whether the panel is open, with its trigger
@@ -55,16 +61,22 @@ function SynthesisArrival({ searchQuery, children, isLoggedIn, view, unfiltered 
   useEffect(() => {
     if (typedRef.current) return
     // Every arrival consumes (removes) the typed-search marker, chips included, so it can never enroll a later one
-    const consumed = consumeTypedSearch(safeStorage('sessionStorage'), searchQuery, currentAddress(window.location))
+    const consumed = consumeTypedSearch(safeStorage('sessionStorage'), searchQuery, {
+      here: currentAddress(window.location), doc: DOCUMENT_ID, navType: documentNavigationType(),
+      firstInDocument: resultsPagesInDocument === 0,
+    })
+    resultsPagesInDocument++
     const typed = consumed && !chip && !explicit
     const local = safeStorage('localStorage')
     const enrollable = typed && unfiltered && !automated && e1Phase(new Date()) === 'running'
     const unit = enrollable ? ensureUnit(local) : readUnit(local)
     typedRef.current = { typed, unit }
     if (enrollable && unit) {
+      const enrolled = { search_id: searchId, unit_id: unit.unit_id, arm: unit.arm }
+      sendSynthesisEvent('synthesis_eligible', enrolled, true)
       // Reads browser storage, so it can only happen after mount
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setProvisional({ search_id: searchId, unit_id: unit.unit_id, arm: unit.arm })
+       
+      setProvisional(enrolled)
     }
   }, [searchQuery, chip, explicit, unfiltered, automated, searchId])
 
@@ -82,9 +94,11 @@ function SynthesisArrival({ searchQuery, children, isLoggedIn, view, unfiltered 
       automated, chip, explicit, inWindow, typed, unfiltered, unit,
     })
     const enrolled = d.enroll && unit ? { search_id: searchId, unit_id: unit.unit_id, arm: unit.arm } : null
-    if (enrolled) sendSynthesisEvent('synthesis_eligible', enrolled)
+    if (!enrolled && provisional) {
+      sendSynthesisEvent('synthesis_unenrolled', { search_id: provisional.search_id, unit_id: provisional.unit_id }, true)
+    }
     // The decision reads browser storage and the just-fetched flags, so it can only be made here, once per arrival
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     setArrival({ canSynthesize: d.canSynthesize, e1: enrolled, arm: inWindow ? unit?.arm ?? null : null })
     setOpen(d.open)
     if (d.open === 'explicit') {

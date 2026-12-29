@@ -49,7 +49,7 @@ export default async function CampaignPage() {
   const capFrom = new Date(now.getTime() - 7 * DAY).toISOString()
   const started = phase !== 'before'
   const [eligible, views, engagement, harmRows, flagRow, capCount] = await Promise.all([
-    started ? events(['synthesis_eligible'], e1From, e1To) : Promise.resolve([] as Row[]),
+    started ? events(['synthesis_eligible', 'synthesis_unenrolled'], e1From, viewTo) : Promise.resolve([] as Row[]),
     started ? events(['synthesis_e1_view'], e1From, viewTo) : Promise.resolve([] as Row[]),
     started ? events(['synthesis_seen', 'synthesis_citation_click', 'synthesis_run'], e1From, viewTo) : Promise.resolve([] as Row[]),
     events(['synthesis_attempt', 'synthesis_run', 'synthesis_failed', 'synthesis_insufficient', 'synthesis_client_error', 'synthesis_busy_timeout'], harmFrom, now.toISOString()),
@@ -61,13 +61,15 @@ export default async function CampaignPage() {
   if (flagRow.error) throw new Error(`campaign flag read failed: ${flagRow.error.message}`)
   if (capCount.error) throw new Error(`campaign daily-cap count failed: ${capCount.error.message}`)
 
-  const analysis = analyzeE1(eligible, views)
+  // Enrollments inside the window; withdrawals (paused at arrival) wherever they landed
+  const enrollRows = eligible.filter(r => r.event_name === 'synthesis_eligible' && r.created_at < e1To)
+  const analysis = analyzeE1(enrollRows, views, eligible.filter(r => r.event_name === 'synthesis_unenrolled'))
   const harm = harmSummary(harmRows)
   const capHits = capCount.count ?? 0
 
   // Secondary, per enrolled search: served (a run for that search), seen, citation clicks
   const armOf = new Map<string, E1Arm>()
-  for (const e of eligible) {
+  for (const e of enrollRows) {
     const s = e.detail?.search_id, arm = e.detail?.arm
     if (typeof s === 'string' && (arm === 'auto' || arm === 'button') && !armOf.has(s)) armOf.set(s, arm)
   }

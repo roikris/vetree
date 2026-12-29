@@ -180,7 +180,7 @@ export function SearchControls({
 
   const handleSearchSubmit = () => {
     // E1: a typed search (Enter / the arrow) — the results page enrolls it (lib/synthesis/e1.ts)
-    try { markTypedSearch(window.sessionStorage, searchQuery, currentAddress(window.location)) } catch { /* storage unavailable */ }
+    try { markTypedSearch(window.sessionStorage, searchQuery, currentAddress(window.location), true) } catch { /* storage unavailable */ }
     updateFilters(cleared(searchQuery))
   }
 

@@ -1,7 +1,7 @@
 // synthesis-001: the E1 pause at the generate route itself. With synthesis_autorun off, missing or unreadable, an
 // automatic request, a busy retry or a request without a trigger (a tab opened before the deploy) is answered
 // {paused:true} with NO event written, NO budget/lock touched and NO Claude client made; a reader's click passes the
-// pause. Dependencies are stubbed through the module cache (same technique as searchLogging.test.ts).
+// pause. The rate limiter, Redis, Supabase, Anthropic and Sentry are stubbed through the module cache (same technique as searchLogging.test.ts).
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import path from 'node:path'
@@ -20,6 +20,8 @@ let flagResult: { data: unknown; error: unknown } = { data: [], error: null }
 const writes: string[] = []
 let anthropicMade = 0
 let redisTouched = 0
+let redisOps = 0
+let limiterCalls = 0
 const fakeSupabase = {
   from(table: string) {
     const q: any = {
@@ -40,10 +42,17 @@ before(() => {
   process.env.VERCEL_ENV = 'production'   // recording on: a paused request must still write nothing
   process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co'
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'x'
-  delete process.env.UPSTASH_REDIS_REST_URL
+  // Redis configured, so lock / budget work moved ahead of the pause check would show up in the stub
+  process.env.UPSTASH_REDIS_REST_URL = 'https://redis.example'
+  process.env.UPSTASH_REDIS_REST_TOKEN = 'x'
+  fakeModule(path.join(process.cwd(), 'lib/ratelimit.ts'), {
+    synthesisLimiter: { limit: async () => { limiterCalls++; return { success: true } } },
+    rateLimitIP: () => 'hash', getClientIP: () => '203.0.113.9',
+  })
   fakeModule(require.resolve('@supabase/supabase-js'), { createClient: () => fakeSupabase })
   fakeModule(require.resolve('@anthropic-ai/sdk'), { default: class { constructor() { anthropicMade++ } messages = { create() { throw new Error('no') } } } })
-  fakeModule(require.resolve('@upstash/redis'), { Redis: { fromEnv() { redisTouched++; return {} } } })
+  const op = () => { redisOps++; return Promise.resolve(null) }
+  fakeModule(require.resolve('@upstash/redis'), { Redis: { fromEnv() { redisTouched++; return { set: op, get: op, del: op, incr: op, expire: op, eval: op } } } })
   fakeModule(require.resolve('@sentry/nextjs'), { captureMessage() {}, captureException() {} })
   fakeModule(path.join(process.cwd(), 'lib/supabase/server.ts'), {
     createClient: async () => ({ auth: { getUser: async () => ({ data: { user: null } }) } }),
@@ -76,6 +85,8 @@ test('paused: off / missing / unreadable flag Ã— auto, no trigger, busy retry â†
   }
   assert.equal(anthropicMade, 0)
   assert.equal(redisTouched, 0)
+  assert.equal(redisOps, 0)
+  assert.equal(limiterCalls, 0)
 })
 
 test('paused: a reader click or an explicit request passes the pause (its attempt is recorded)', async () => {

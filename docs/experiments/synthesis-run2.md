@@ -91,10 +91,15 @@ run only if a pilot week recruits 15+ vets). **Roi chose E1 (2026-12-29).**
 - **Enrollment:** a search is enrolled only when it starts at a typed submission (the search box, or the landing page's
   form) that leaves a one-use marker, consumed within 60 seconds by the results page. The search must have no filter
   beyond its default species and be 3–200 characters, with the synthesis feature on, auto-run not paused, and E1
-  running. The marker also records the address it was set on, so submitting the search already on screen (no
-  navigation) never enrolls a later reload. Chip links, direct URLs, reloads, back / forward and filter clicks never
-  enroll. The result links are tagged as soon as the page mounts. `synthesis_eligible {search_id, unit_id, arm}` is
-  sent once the fresh flag read confirms auto-run is not paused; if it is paused, the tag is dropped.
+  running. The marker records the address it was set on (submitting the search already on screen starts nothing) and
+  the page load: a search-box marker is valid only in the same page load, a landing-form marker only for the first
+  results page of the load that form started (not a reload, not back / forward). Chip links, direct URLs, reloads,
+  back / forward and filter clicks never enroll. When the results page mounts it sends
+  `synthesis_eligible {search_id, unit_id, arm}` (keepalive, so an immediate click away keeps it) and tags the result
+  links. If the fresh flag read then says auto-run is paused (or synthesis is off), `synthesis_unenrolled` withdraws
+  the enrollment and the tag is dropped.
+- **Accepted gap:** a result opened before the page hydrates (well under a second after results appear) carries no
+  tag and is lost. The loss is the same in both arms, since nothing differs between arms before hydration.
 - **Outcome attribution:** the enrolled search's result links and synthesis citations render
   `/article/<id>?e1=<search_id>`. The article page reports `synthesis_e1_view {search_id, unit_id, arm, article_id}`
   with its own unit and removes the parameter. Views are joined to enrollments on (search_id, unit_id) within 30

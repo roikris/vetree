@@ -16,7 +16,7 @@ export function TypedSearchMarker() {
     const onSubmit = () => {
       const input = form.elements.namedItem('search')
       if (input instanceof HTMLInputElement) {
-        try { markTypedSearch(window.sessionStorage, input.value, currentAddress(window.location)) } catch { /* storage unavailable */ }
+        try { markTypedSearch(window.sessionStorage, input.value, currentAddress(window.location), false) } catch { /* storage unavailable */ }
       }
     }
     form.addEventListener('submit', onSubmit)

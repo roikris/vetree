@@ -5,6 +5,7 @@ import ReactMarkdown from 'react-markdown'
 import { normalizeQuery } from '@/lib/utils/normalizeQuery'
 import { citationNumber, citationsToMarkdown, e1ArticleHref, type E1Arm, type SynthesisTrigger } from '@/lib/synthesis/e1'
 import { sendSynthesisEvent } from '@/lib/synthesis/sendEvent'
+import { newUuid } from '@/lib/utils/uuid'
 
 type SynthesisPanelProps = {
   query: string
@@ -100,7 +101,7 @@ export function SynthesisPanel({ query, searchId, arm, trigger, e1SearchId, onCl
     }
 
     // One attempt id per reader request: the request, its busy retries and any client report share it (E1 harm rate)
-    const attemptId = crypto.randomUUID()
+    const attemptId = newUuid()
     // A reader's "Try again" is their own click — served even while auto-run is paused
     const requestTrigger: SynthesisTrigger = attempt > 0 ? 'click' : trigger
     // Set when the failure needs no client report: a cost-control refusal (not harm), or a busy timeout already sent
@@ -141,6 +142,11 @@ export function SynthesisPanel({ query, searchId, arm, trigger, e1SearchId, onCl
           }
           const result = await response.json()
           if (cancelled) return
+          // A served answer must be "not enough studies" or a synthesis with text; anything else (e.g. empty text) is a
+          // failure the reader sees — reported like one, never cached
+          if (result?.insufficient !== true && !(typeof result?.synthesis_html === 'string' && result.synthesis_html.trim())) {
+            throw new Error('The synthesis came back empty')
+          }
           setData(result)
           try {
             sessionStorage.setItem(SYNTHESIS_KEY, JSON.stringify(result))

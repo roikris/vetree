@@ -580,7 +580,8 @@ Run 2 of the auto-run experiment (2026-09-29 → 12-27) closed **inconclusive on
 - **E1 = auto-run vs button per browser on TYPED searches, 26 weeks, descriptive** (`E1_START`/`E1_END` in
   `lib/synthesis/experiment.ts`, copied in the Slack reminder; logic in `lib/synthesis/e1.ts`). Outside the window typed
   searches auto-run as in run 2. Enrollment needs the one-use typed-search marker (search box Enter, landing form —
-  `markTypedSearch`); chips, direct URLs, reloads and filter clicks never enroll. An enrolled search's result links and
+  `markTypedSearch`), bound to the page load that set it; chips, direct URLs, reloads, back / forward and filter clicks
+  never enroll. An enrolled search's result links and
   synthesis citations carry `?e1=<search_id>`; the article page reports `synthesis_e1_view` and strips it
   (`E1ViewReporter`). **A new link to an article from search results or the panel must use `e1ArticleHref()`**, or its
   visits are lost to the experiment; the Grove view (own feed) is deliberately untagged.
@@ -588,7 +589,8 @@ Run 2 of the auto-run experiment (2026-09-29 → 12-27) closed **inconclusive on
   unreadable → no automatic synthesis, no enrollment, and `/api/synthesis/generate` serves only `click` / `explicit`
   triggers (`{paused:true}` otherwise). The search page reads flags fresh on every search.
 - **Events** (analytics_events): server — attempt / run / blocked (`detail.reason`) / insufficient / failed, now with
-  `traffic_class` and `detail {search_id, arm, trigger, attempt_id, ip_hash}`; browser — `synthesis_eligible`,
+  `traffic_class` and `detail {search_id, arm, trigger, attempt_id, ip_hash}`; browser — `synthesis_eligible` (sent at
+  mount; `synthesis_unenrolled` withdraws it when the fresh flags say paused / off),
   `synthesis_seen` (replaces `synthesis_engaged`, retired), `synthesis_citation_click`, `synthesis_e1_view`,
   `synthesis_client_error`, `synthesis_busy_timeout`, each stored through a per-event allowlist
   (`lib/analytics/synthesisDetail.ts`, no query text). `/api/analytics/event` refuses every other `synthesis_*` name

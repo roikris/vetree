@@ -12,6 +12,7 @@ const isCitation = (v: unknown) => Number.isInteger(v) && (v as number) >= 1 && 
 const SCHEMAS: Record<string, Record<string, (v: unknown) => boolean>> = {
   synthesis_eligible: { search_id: isUuid, unit_id: isUuid, arm: isArm },
   synthesis_seen: { search_id: isUuid, unit_id: isUuid, arm: isArm },
+  synthesis_unenrolled: { search_id: isUuid, unit_id: isUuid },
   synthesis_e1_view: { search_id: isUuid, unit_id: isUuid, arm: isArm, article_id: isArticleId },
   synthesis_citation_click: {
     search_id: isUuid, arm: isArm, citation_id: isCitation, article_id: isArticleId,
