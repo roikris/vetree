@@ -131,13 +131,14 @@ async function sendDailyReminder() {
     const rows = []
     for (let from = 0; ; from += 1000) {
       const { data, error } = await supabase.from('analytics_events')
-        .select('event_name, detail')
+        .select('event_name, created_at, detail')
         .in('event_name', ['synthesis_eligible', 'synthesis_unenrolled'])
         .is('bot_name', null)
         .or(excludedUsersOrFilter(testUserId))
         .or('traffic_class.is.null,user_id.not.is.null')
         .gte('created_at', `${E1_START}T00:00:00Z`)
-        .lt('created_at', new Date(utcMidnight(E1_END) + DAY_MS).toISOString())
+        // withdrawals may land up to 30 minutes after the window, as on the dashboard; enrollments are cut at the end
+        .lt('created_at', new Date(utcMidnight(E1_END) + DAY_MS + 30 * 60 * 1000).toISOString())
         .order('created_at', { ascending: true }).order('id', { ascending: true })
         .range(from, from + 999)
       if (error) { countError = error; break }
@@ -149,7 +150,8 @@ async function sendDailyReminder() {
     if (flagRes.error) console.error('synthesis_autorun read failed:', flagRes.error.message)
 
     const { msg, day, state } = buildMessage({
-      enrolled: countError ? null : enrolledPerArm(rows),
+      enrolled: countError ? null : enrolledPerArm(rows.filter(r =>
+        r.event_name === 'synthesis_unenrolled' || Date.parse(r.created_at) < utcMidnight(E1_END) + DAY_MS)),
       paused: flagRes.error ? null : flagRes.data?.enabled !== true,
       now: new Date(),
       testUserExcluded: Boolean(testUserId),

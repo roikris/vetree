@@ -68,7 +68,8 @@ function SynthesisArrival({ searchQuery, children, isLoggedIn, view, unfiltered 
     resultsPagesInDocument++
     const typed = consumed && !chip && !explicit
     const local = safeStorage('localStorage')
-    const enrollable = typed && unfiltered && !automated && e1Phase(new Date()) === 'running'
+    const len = searchQuery.trim().length   // the landing form accepts 2 characters; synthesis needs 3–200
+    const enrollable = typed && unfiltered && !automated && len >= 3 && len <= 200 && e1Phase(new Date()) === 'running'
     const unit = enrollable ? ensureUnit(local) : readUnit(local)
     typedRef.current = { typed, unit }
     if (enrollable && unit) {

@@ -115,13 +115,13 @@ export function consumeTypedSearch(storage: StorageLike | null | undefined, quer
   }
 }
 
-/** How this document was loaded (Navigation Timing); 'navigate' when the browser cannot say */
+/** How this document was loaded (Navigation Timing); 'unknown' when the browser cannot say */
 export function documentNavigationType(): string {
   try {
     const entry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
-    return entry?.type ?? 'navigate'
+    return entry?.type ?? 'unknown'
   } catch {
-    return 'navigate'
+    return 'unknown'   // never treated as a confirmed 'navigate'
   }
 }
 
@@ -259,8 +259,40 @@ export type E1Analysis = {
  * after enrollment was recorded) does not count. Below E1_MIN_UNITS browsers in either arm, shares and intervals are not
  * given (counts only).
  */
-export function analyzeE1(eligible: E1EventRow[], views: E1EventRow[], unenrolled: E1EventRow[] = []): E1Analysis {
+/** The counted enrollments, in time order: search_id → {unit, arm, t} (well-formed, first row per search, not withdrawn) */
+export function enrolledSearches(eligible: E1EventRow[], unenrolled: E1EventRow[] = []): Map<string, { unit: string; arm: E1Arm; t: number }> {
   const withdrawn = new Set(unenrolled.map(r => r.detail?.search_id).filter(isUuid))
+  const searches = new Map<string, { unit: string; arm: E1Arm; t: number }>()
+  for (const e of [...eligible].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))) {
+    const s = e.detail?.search_id, u = e.detail?.unit_id, arm = e.detail?.arm
+    if (!isUuid(s) || !isUuid(u) || !isArm(arm) || searches.has(s) || withdrawn.has(s)) continue
+    searches.set(s, { unit: u, arm, t: Date.parse(e.created_at) })
+  }
+  return searches
+}
+
+/** Secondary counts per arm for the counted enrollments only: searches served (a run), seen, and citation clicks */
+export function secondaryCounts(
+  searches: Map<string, { arm: E1Arm }>, rows: { event_name: string; detail: Record<string, unknown> | null }[],
+): Record<E1Arm, { served: number; seen: number; clicks: number }> {
+  const served = { auto: new Set<string>(), button: new Set<string>() }
+  const seen = { auto: new Set<string>(), button: new Set<string>() }
+  const clicks = { auto: 0, button: 0 }
+  for (const r of rows) {
+    const s = r.detail?.search_id
+    const arm = typeof s === 'string' ? searches.get(s)?.arm : undefined
+    if (!arm || typeof s !== 'string') continue
+    if (r.event_name === 'synthesis_run') served[arm].add(s)
+    else if (r.event_name === 'synthesis_seen') seen[arm].add(s)
+    else if (r.event_name === 'synthesis_citation_click') clicks[arm]++
+  }
+  return {
+    auto: { served: served.auto.size, seen: seen.auto.size, clicks: clicks.auto },
+    button: { served: served.button.size, seen: seen.button.size, clicks: clicks.button },
+  }
+}
+
+export function analyzeE1(eligible: E1EventRow[], views: E1EventRow[], unenrolled: E1EventRow[] = []): E1Analysis {
   const viewTimes = new Map<string, number[]>()
   for (const v of views) {
     const s = v.detail?.search_id, u = v.detail?.unit_id
@@ -268,12 +300,7 @@ export function analyzeE1(eligible: E1EventRow[], views: E1EventRow[], unenrolle
     const key = `${s}|${u}`
     viewTimes.set(key, [...(viewTimes.get(key) ?? []), Date.parse(v.created_at)])
   }
-  const searches = new Map<string, { unit: string; arm: E1Arm; t: number }>()
-  for (const e of [...eligible].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))) {
-    const s = e.detail?.search_id, u = e.detail?.unit_id, arm = e.detail?.arm
-    if (!isUuid(s) || !isUuid(u) || !isArm(arm) || searches.has(s) || withdrawn.has(s)) continue
-    searches.set(s, { unit: u, arm, t: Date.parse(e.created_at) })
-  }
+  const searches = enrolledSearches(eligible, unenrolled)
   const hasView = (searchId: string, s: { unit: string; t: number }) =>
     (viewTimes.get(`${searchId}|${s.unit}`) ?? []).some(t => t - s.t <= E1_OUTCOME_MS)
 

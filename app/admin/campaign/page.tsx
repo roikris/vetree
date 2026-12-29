@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { excludedUsersOrFilter } from '@/lib/analytics-excluded-ids'
 import { readAll } from '@/lib/analytics/readAll'
 import { EXPERIMENT_KICKOFF_DATE, EXPERIMENT_END_DATE, E1_START, E1_END, E1_TOTAL_DAYS, e1DayNumber, e1Phase } from '@/lib/synthesis/experiment'
-import { analyzeE1, harmSummary, E1_MIN_UNITS, E1_OUTCOME_MS, HARM_MIN_ATTEMPTS, HARM_MAX_RATE, type ArmStats, type E1Arm } from '@/lib/synthesis/e1'
+import { analyzeE1, enrolledSearches, secondaryCounts, harmSummary, E1_MIN_UNITS, E1_OUTCOME_MS, HARM_MIN_ATTEMPTS, HARM_MAX_RATE, type ArmStats, type E1Arm } from '@/lib/synthesis/e1'
 import { AutorunToggle } from './AutorunToggle'
 
 export const dynamic = 'force-dynamic'
@@ -67,24 +67,9 @@ export default async function CampaignPage() {
   const harm = harmSummary(harmRows)
   const capHits = capCount.count ?? 0
 
-  // Secondary, per enrolled search: served (a run for that search), seen, citation clicks
-  const armOf = new Map<string, E1Arm>()
-  for (const e of enrollRows) {
-    const s = e.detail?.search_id, arm = e.detail?.arm
-    if (typeof s === 'string' && (arm === 'auto' || arm === 'button') && !armOf.has(s)) armOf.set(s, arm)
-  }
-  const secondary: Record<E1Arm, { served: Set<string>; seen: Set<string>; clicks: number }> = {
-    auto: { served: new Set(), seen: new Set(), clicks: 0 },
-    button: { served: new Set(), seen: new Set(), clicks: 0 },
-  }
-  for (const r of engagement) {
-    const s = r.detail?.search_id
-    const arm = typeof s === 'string' ? armOf.get(s) : undefined
-    if (!arm || typeof s !== 'string') continue
-    if (r.event_name === 'synthesis_run') secondary[arm].served.add(s)
-    else if (r.event_name === 'synthesis_seen') secondary[arm].seen.add(s)
-    else secondary[arm].clicks++
-  }
+  // Secondary, for the same counted (not withdrawn) enrollments: served (a run for that search), seen, citation clicks
+  const withdrawals = eligible.filter(r => r.event_name === 'synthesis_unenrolled')
+  const secondary = secondaryCounts(enrolledSearches(enrollRows, withdrawals), engagement)
 
   const autorunOn = flagRow.data?.enabled === true
   const dayLabel = phase === 'before' ? `starts ${E1_START}` : phase === 'ended' ? `ended ${E1_END}` : `day ${e1DayNumber(now.toISOString().slice(0, 10))}/${E1_TOTAL_DAYS}`
@@ -99,8 +84,8 @@ export default async function CampaignPage() {
       <td className="py-2 pr-4">{a.unitsWithView} ({pct(a.share)})</td>
       <td className="py-2 pr-4">{range(a.interval)}</td>
       <td className="py-2 pr-4">{a.searchesWithView} / {a.searches}</td>
-      <td className="py-2 pr-4">{secondary[arm].served.size}</td>
-      <td className="py-2 pr-4">{secondary[arm].seen.size}</td>
+      <td className="py-2 pr-4">{secondary[arm].served}</td>
+      <td className="py-2 pr-4">{secondary[arm].seen}</td>
       <td className="py-2 pr-4">{secondary[arm].clicks}</td>
     </tr>
   )

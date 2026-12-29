@@ -9,7 +9,7 @@ import { Window } from 'happy-dom'
 import {
   decideArrival, consumeTypedSearch, markTypedSearch, ensureUnit, readUnit, e1ArticleHref, citationsToMarkdown,
   citationNumber, synthesisRequestMeta, wilson, newcombeDiff, analyzeE1, harmSummary, E1_UNIT_KEY, E1_PENDING_KEY,
-  DOCUMENT_ID, type ArrivalInput, type ArrivalContext,
+  DOCUMENT_ID, enrolledSearches, secondaryCounts, type ArrivalInput, type ArrivalContext,
 } from '../../lib/synthesis/e1'
 import { sanitizeSynthesisDetail, isAcceptedSynthesisName } from '../../lib/analytics/synthesisDetail'
 import { E1_START } from '../../lib/synthesis/experiment'
@@ -79,6 +79,7 @@ test('typed marker: one use, this query only, a real navigation of this page loa
   landing(); assert.equal(consumeTypedSearch(s, 'feline hypertension', here({ navType: 'reload', firstInDocument: true }), 10), false, 'reload while searching')
   landing(); assert.equal(consumeTypedSearch(s, 'feline hypertension', here({ navType: 'back_forward', firstInDocument: true }), 10), false)
   landing(); assert.equal(consumeTypedSearch(s, 'feline hypertension', here({ firstInDocument: false }), 10), false)
+  landing(); assert.equal(consumeTypedSearch(s, 'feline hypertension', here({ navType: 'unknown', firstInDocument: true }), 10), false, 'no timing entry: not confirmed')
   assert.equal(consumeTypedSearch(null, 'x', here()), false)
 })
 
@@ -452,5 +453,25 @@ test('rendered: an empty synthesis is a reported failure, not a cached "no synth
   assert.equal(events.filter(e => e.event_name === 'synthesis_client_error').length, 1)
   const cached = Array.from({ length: win.sessionStorage.length }, (_, i) => win.sessionStorage.key(i)).filter(k => k?.startsWith('vetree_synthesis_') && k !== E1_PENDING_KEY)
   assert.deepEqual(cached, [], 'nothing cached')
+  await act(async () => { root.unmount() })
+})
+
+test('secondary counts: only counted enrollments — a withdrawn search that later used the button counts nowhere', () => {
+  const t = new Date(Date.UTC(2027, 0, 10, 12)).toISOString()
+  const eligible = [
+    { created_at: t, detail: { search_id: S1, unit_id: U1, arm: 'auto' } },
+    { created_at: t, detail: { search_id: S2, unit_id: U2, arm: 'button' } },
+  ]
+  const searches = enrolledSearches(eligible, [{ created_at: t, detail: { search_id: S1, unit_id: U1 } }])
+  const rows = [S1, S2].flatMap(sid => ['synthesis_run', 'synthesis_run', 'synthesis_seen', 'synthesis_citation_click', 'synthesis_citation_click']
+    .map(event_name => ({ event_name, detail: { search_id: sid } })))
+  assert.deepEqual(secondaryCounts(searches, rows), { auto: { served: 0, seen: 0, clicks: 0 }, button: { served: 1, seen: 1, clicks: 2 } })
+})
+
+test('rendered: a 2-character typed search (the landing form allows it) is never enrolled', async () => {
+  const { root } = await arrive('/?search=IV', { typed: true, arm: 'auto' })
+  assert.equal(events.filter(e => e.event_name === 'synthesis_eligible').length, 0)
+  assert.equal(childSearchId, null)
+  assert.equal(generateBodies.length, 0)
   await act(async () => { root.unmount() })
 })
