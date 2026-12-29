@@ -2738,7 +2738,7 @@
       "type": "feature",
       "title": "Conclude synthesis auto-run run 2; ship the 3 agreed changes + experiment E1 (auto-run vs button, typed searches, 26 weeks)",
       "user_visible_behavior": "Chip arrivals see a 'Synthesize' button instead of auto-run; inline citations [n] are clickable; typed searches get auto-run or the button by browser session (E1); /admin/campaign shows a human-only funnel instead of traffic lights",
-      "status": "not_started",
+      "status": "in_progress",
       "verification": [
         {
           "step": "Run 2 findings + independent Claude and Codex reviews + discussion round",
@@ -2763,12 +2763,12 @@
         }
       ],
       "evidence": [],
-      "branch": "",
+      "branch": "feat/synthesis-001-e1",
       "pr": null,
       "head_sha": null,
       "wip_sha": null,
       "expected_failures": [],
-      "notes": "Roi 2026-12-29: 'yes to both, go with E1' (3 operational suggestions in one PR + E1). Run 2 verdict: inconclusive on value, cheap to run; 11/12 engaged = chip crawlers; inline citations not clickable (SynthesisPanel.tsx:330); server events untagged (0/174)."
+      "notes": "Roi 2026-12-29: 'yes to both, go with E1' (3 operational suggestions in one PR + E1). Run 2 verdict: inconclusive on value, cheap to run; 11/12 engaged = chip crawlers; inline citations not clickable (SynthesisPanel.tsx:330); server events untagged (0/174). \u00b7 claimed by 20261229-1303-claude-5b23"
     },
     {
       "id": "analytics-006",
