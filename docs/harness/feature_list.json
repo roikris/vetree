@@ -1,6 +1,6 @@
 {
   "project": "vetree",
-  "last_updated": "2026-12-26",
+  "last_updated": "2026-12-29",
   "rules": {
     "single_active_feature": true,
     "passing_requires_evidence": true,
@@ -2730,6 +2730,70 @@
       "wip_sha": null,
       "expected_failures": [],
       "notes": "Lockfile only; security-acknowledged.json untouched. Left: confirm the 2026-12-31 scan."
+    },
+    {
+      "id": "synthesis-001",
+      "priority": 1,
+      "area": "synthesis",
+      "type": "feature",
+      "title": "Conclude synthesis auto-run run 2; ship the 3 agreed changes + experiment E1 (auto-run vs button, typed searches, 26 weeks)",
+      "user_visible_behavior": "Chip arrivals see a 'Synthesize' button instead of auto-run; inline citations [n] are clickable; typed searches get auto-run or the button by browser session (E1); /admin/campaign shows a human-only funnel instead of traffic lights",
+      "status": "not_started",
+      "verification": [
+        {
+          "step": "Run 2 findings + independent Claude and Codex reviews + discussion round",
+          "target": "production (read)",
+          "db_reads": "analytics_events, search_logs, page_views, topic_syntheses, synthesis_feedback, analytics_daily_snapshot",
+          "db_writes": "none",
+          "paid_calls": false
+        },
+        {
+          "step": "Plan review (Codex tier 2), build, unit tests, Codex tier 2 loop, PR smoke",
+          "target": "local + PR",
+          "db_reads": "none",
+          "db_writes": "none",
+          "paid_calls": false
+        },
+        {
+          "step": "After deploy: E1 events carry arm/search_id/via/traffic_class; citation clicks recorded",
+          "target": "production (read)",
+          "db_reads": "analytics_events",
+          "db_writes": "none",
+          "paid_calls": false
+        }
+      ],
+      "evidence": [],
+      "branch": "",
+      "pr": null,
+      "head_sha": null,
+      "wip_sha": null,
+      "expected_failures": [],
+      "notes": "Roi 2026-12-29: 'yes to both, go with E1' (3 operational suggestions in one PR + E1). Run 2 verdict: inconclusive on value, cheap to run; 11/12 engaged = chip crawlers; inline citations not clickable (SynthesisPanel.tsx:330); server events untagged (0/174)."
+    },
+    {
+      "id": "analytics-006",
+      "priority": 1,
+      "area": "analytics",
+      "type": "fix",
+      "title": "Late-December fleet: one view per IP, desktop, fake vetree.app referrer (2026-12-26..28) + scripted signup-page visitor; label it",
+      "user_visible_behavior": "Admin -> Analytics stops counting the fleet as people",
+      "status": "not_started",
+      "verification": [
+        {
+          "step": "Characterise the fleet (read-only)",
+          "target": "production (read)",
+          "db_reads": "page_views, analytics_events",
+          "db_writes": "none",
+          "paid_calls": false
+        }
+      ],
+      "evidence": [],
+      "branch": "",
+      "pr": null,
+      "head_sha": null,
+      "wip_sha": null,
+      "expected_failures": [],
+      "notes": "Roi 2026-12-29 'yes'. Found while checking Duet's 2026-12-29 report (no accounts created 12-28; 'Google signups' were button clicks). 12-26: 125 views / 120 IPs, 64 internal-referrer first views; 6 aocr.org rows on 12-23 got past the firewall."
     }
   ]
 }
