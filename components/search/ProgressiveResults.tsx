@@ -8,7 +8,8 @@ import { Article } from '@/lib/supabase'
 import { ParsedFilters, SortOption } from '@/types/search'
 import { buildSearchParams } from '@/lib/utils/searchParams'
 import { searchVia } from '@/lib/search/chips'
-import { defaultQuickFilterFor } from '@/lib/utils/species'
+import { isUnfilteredSearch } from '@/lib/search/unfiltered'
+import { useE1Search } from '@/lib/synthesis/e1Context'
 import type { Disclosure, SearchArticle } from '@/lib/search/progressive'
 
 const REVEAL_STEP = 50
@@ -50,6 +51,8 @@ export function ProgressiveResults({ filters, initialArticles, initialCursor, in
   const inFlight = useRef<string | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const sentinelRef = useRef<HTMLDivElement>(null)
+  // E1: an enrolled search's result links carry its search_id (?e1=), so an article visit is credited to it
+  const e1 = useE1Search()
 
   // Abandon any in-flight batch when this search is replaced (component unmounts)
   useEffect(() => () => abortRef.current?.abort(), [])
@@ -57,9 +60,7 @@ export function ProgressiveResults({ filters, initialArticles, initialCursor, in
   // ── Search logging: mounted only for a search that returned successfully ──────────────
   useEffect(() => {
     const query = filters.search.trim()
-    const unfiltered =
-      filters.quickFilter === defaultQuickFilterFor(query) &&
-      filters.labels.length === 0 && filters.evidence.length === 0 && filters.journals.length === 0
+    const unfiltered = isUnfilteredSearch(filters)
     // Automated browsers (Playwright/CI smoke tests) are never real searches — same rule as
     // page-view tracking (lib/hooks/usePageTracking.ts)
     if (typeof navigator !== 'undefined' && navigator.webdriver) return
@@ -201,6 +202,7 @@ export function ProgressiveResults({ filters, initialArticles, initialCursor, in
         countLine={items.length > 0 ? countLine : undefined}
         orderLabel={orderLabel}
         headerExtra={items.length > 0 ? toggle : undefined}
+        e1SearchId={e1?.search_id}
       />
 
       {items.length > 0 && filters.view !== 'grove' && (

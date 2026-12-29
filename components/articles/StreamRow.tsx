@@ -9,6 +9,7 @@ import { getEvidenceBadge } from '@/lib/utils/evidenceBadge'
 import { useAuth } from '@/lib/hooks/useAuth'
 import { useSavedArticles } from '@/lib/hooks/useSavedArticles'
 import { requestGuestSave } from '@/lib/saveIntent'
+import { e1ArticleHref } from '@/lib/synthesis/e1'
 
 function parseLabels(labels: string[] | null | undefined): string[] {
   if (!labels || !Array.isArray(labels)) return []
@@ -28,7 +29,8 @@ const rowStyle: React.CSSProperties = {
   borderTop: '1px solid rgba(var(--al-line, 232,224,204), .08)',
 }
 
-export function StreamRow({ article }: { article: Article }) {
+/** e1SearchId: the enrolled E1 search this result belongs to — its links carry it (lib/synthesis/e1.ts) */
+export function StreamRow({ article, e1SearchId }: { article: Article; e1SearchId?: string }) {
   const [expanded, setExpanded] = useState(false)
   const [summary, setSummary] = useState<string | null>(article.summary ?? null)
   const [loadingSummary, setLoadingSummary] = useState(false)
@@ -120,7 +122,7 @@ export function StreamRow({ article }: { article: Article }) {
 
       {/* Paper row */}
       <Link
-        href={`/article/${article.id}`}
+        href={e1ArticleHref(article.id, e1SearchId)}
         prefetch={false}
         style={{ display: 'flex', gap: 10, marginBottom: 15, textDecoration: 'none' }}
       >
@@ -233,7 +235,7 @@ export function StreamRow({ article }: { article: Article }) {
                 {summary}
               </p>
               <Link
-                href={`/article/${article.id}`}
+                href={e1ArticleHref(article.id, e1SearchId)}
                 prefetch={false}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: 7,

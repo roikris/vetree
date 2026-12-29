@@ -3,19 +3,28 @@
 import { useState, useEffect, useRef } from 'react'
 import ReactMarkdown from 'react-markdown'
 import { normalizeQuery } from '@/lib/utils/normalizeQuery'
-import { inExperimentWindow } from '@/lib/synthesis/experiment'
+import { citationNumber, citationsToMarkdown, e1ArticleHref, type E1Arm, type SynthesisTrigger } from '@/lib/synthesis/e1'
+import { sendSynthesisEvent } from '@/lib/synthesis/sendEvent'
 
 type SynthesisPanelProps = {
   query: string
+  /** this arrival's id (SynthesisWrapper), sent with the request and every synthesis event */
+  searchId: string
+  /** the browser's E1 arm, when it has one and E1 is running */
+  arm: E1Arm | null
+  /** why the panel is open: 'auto' (auto-run), 'click' (the button), 'explicit' (?synthesize=true) */
+  trigger: SynthesisTrigger
+  /** the enrolled E1 search, if any: citation links carry it (?e1=) so a visit is credited to this search */
+  e1SearchId: string | null
   onClose?: () => void
+  /** the route answered {paused:true} (synthesis_autorun off): close and show the button */
+  onPaused?: () => void
+  /** a displayed synthesis's first lines stayed ≥ 50% on screen for 5 s in a visible tab */
+  onSeen?: () => void
   isLoggedIn?: boolean
-  /**
-   * Called once a real synthesis (not loading, an error, or "insufficient studies") is on screen
-   * AND the server recorded its /synthesis/run in this mount — so every engagement has a run.
-   * A sessionStorage replay (back navigation) is neither a run nor a new engagement.
-   */
-  onDisplayed?: () => void
 }
+
+const SEEN_MS = 5000
 
 // Another reader is generating the same topic (409): retry until it lands in the cache.
 // 25 × 4 s = 100 s, just beyond the route's 90 s lock.
@@ -54,7 +63,7 @@ type SynthesisData = {
   message?: string
 }
 
-export function SynthesisPanel({ query, onClose, isLoggedIn, onDisplayed }: SynthesisPanelProps) {
+export function SynthesisPanel({ query, searchId, arm, trigger, e1SearchId, onClose, onPaused, onSeen, isLoggedIn }: SynthesisPanelProps) {
   const [loading, setLoading] = useState(true)
   const [data, setData] = useState<SynthesisData | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -64,7 +73,7 @@ export function SynthesisPanel({ query, onClose, isLoggedIn, onDisplayed }: Synt
   const [feedbackNote, setFeedbackNote] = useState('')
   const [showSources, setShowSources] = useState(false)
   const [attempt, setAttempt] = useState(0)
-  const [runRecorded, setRunRecorded] = useState(false)
+  const seenRef = useRef<HTMLDivElement>(null)
   const feedbackPendingRef = useRef(false)
   // One vote per topic per browser session (experiment KPI: helpful / not relevant)
   const FEEDBACK_KEY = `vetree_synthesis_feedback_${normalizeQuery(query)}`
@@ -74,20 +83,15 @@ export function SynthesisPanel({ query, onClose, isLoggedIn, onDisplayed }: Synt
   }, [FEEDBACK_KEY])
 
   const SYNTHESIS_KEY = `vetree_synthesis_${normalizeQuery(query)}`
-  // The server's timestamp of this topic's recorded run in this session, so a replay (reopen,
-  // back navigation) can still deliver an engagement whose first send failed — only if that run
-  // falls inside the experiment window (a pre-kickoff run must never yield a run-2 engagement).
-  // The engagement itself stays once per topic per session (SynthesisWrapper).
-  const RUN_KEY = `vetree_synthesis_run_recorded_${normalizeQuery(query)}`
 
   useEffect(() => {
     let cancelled = false
-    const saved = sessionStorage.getItem(SYNTHESIS_KEY)
+    let saved: string | null = null
+    try { saved = sessionStorage.getItem(SYNTHESIS_KEY) } catch { /* storage unavailable */ }
     if (saved) {
       try {
         const savedData = JSON.parse(saved)
         setData(savedData)
-        setRunRecorded(inExperimentWindow(sessionStorage.getItem(RUN_KEY)))
         setLoading(false)
         return
       } catch (e) {
@@ -95,6 +99,8 @@ export function SynthesisPanel({ query, onClose, isLoggedIn, onDisplayed }: Synt
       }
     }
 
+    // One attempt id per reader request: the request, its busy retries and any client report share it (E1 harm rate)
+    const attemptId = crypto.randomUUID()
     async function fetchSynthesis() {
       setLoading(true)
       setError(null)
@@ -103,9 +109,16 @@ export function SynthesisPanel({ query, onClose, isLoggedIn, onDisplayed }: Synt
           const response = await fetch('/api/synthesis/generate', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', ...(tries > 0 ? { 'x-synthesis-retry': '1' } : {}) },
-            body: JSON.stringify({ query })
+            body: JSON.stringify({ query, search_id: searchId || undefined, arm: arm ?? undefined, trigger, attempt_id: attemptId })
           })
           if (cancelled) return
+          // Paused (synthesis_autorun off) — checked before the busy retries, so a pause during a busy wait stops
+          // the retries at once: no further paid call, no busy_timeout
+          if (response.ok) {
+            const body = await response.clone().json().catch(() => null)
+            if (cancelled) return
+            if (body?.paused === true) { onPaused?.(); return }
+          }
           if (response.status === 409 && tries < BUSY_MAX_RETRIES) {
             await new Promise(r => setTimeout(r, BUSY_RETRY_MS))
             if (cancelled) return
@@ -113,11 +126,7 @@ export function SynthesisPanel({ query, onClose, isLoggedIn, onDisplayed }: Synt
           }
           if (response.status === 409) {
             // Terminal outcome for the experiment: the reader waited out every retry
-            fetch('/api/analytics/event', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ event_name: 'synthesis_busy_timeout' })
-            }).catch(() => {})
+            sendSynthesisEvent('synthesis_busy_timeout', { attempt_id: attemptId, search_id: searchId })
           }
           if (!response.ok) {
             const errorData = await response.json().catch(() => ({}))
@@ -126,10 +135,8 @@ export function SynthesisPanel({ query, onClose, isLoggedIn, onDisplayed }: Synt
           const result = await response.json()
           if (cancelled) return
           setData(result)
-          setRunRecorded(result.run_recorded === true && inExperimentWindow(result.run_at))
           try {
             sessionStorage.setItem(SYNTHESIS_KEY, JSON.stringify(result))
-            if (result.run_recorded === true && result.run_at) sessionStorage.setItem(RUN_KEY, result.run_at)
           } catch { /* storage full/unavailable */ }
           return
         }
@@ -137,12 +144,7 @@ export function SynthesisPanel({ query, onClose, isLoggedIn, onDisplayed }: Synt
         // The request never got an answer (network): the server could not record it. Best
         // effort — if the network is down this report is lost too.
         if (err instanceof TypeError) {
-          fetch('/api/analytics/event', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ event_name: 'synthesis_client_error' }),
-            keepalive: true,
-          }).catch(() => {})
+          sendSynthesisEvent('synthesis_client_error', { attempt_id: attemptId, search_id: searchId }, true)
         }
         if (!cancelled) setError(err instanceof Error ? err.message : 'Unknown error')
       } finally {
@@ -154,12 +156,35 @@ export function SynthesisPanel({ query, onClose, isLoggedIn, onDisplayed }: Synt
       fetchSynthesis()
     }
     return () => { cancelled = true }
-  }, [query, SYNTHESIS_KEY, RUN_KEY, attempt])
+    // searchId / arm / trigger are fixed for this panel's life (the wrapper remounts per arrival)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, SYNTHESIS_KEY, attempt])
 
+  // Seen: the top of the expanded synthesis (a fixed-height marker over its first lines) ≥ 50% visible in a visible
+  // tab for 5 s without a break; the timer restarts on any drop, a hidden tab, collapse or unmount.
   const displayed = !loading && !error && !!data?.synthesis_html && !data?.insufficient
   useEffect(() => {
-    if (displayed && runRecorded) onDisplayed?.()
-  }, [displayed, runRecorded, onDisplayed])
+    const el = seenRef.current
+    if (!displayed || !expanded || !el || !onSeen) return
+    let timer: ReturnType<typeof setTimeout> | null = null
+    let inView = false
+    const stop = () => { if (timer) { clearTimeout(timer); timer = null } }
+    const update = () => {
+      if (inView && document.visibilityState === 'visible') {
+        if (!timer) timer = setTimeout(() => onSeen(), SEEN_MS)
+      } else stop()
+    }
+    const io = new IntersectionObserver(entries => {
+      inView = entries.some(e => e.isIntersecting && e.intersectionRatio >= 0.5)
+      update()
+    }, { threshold: [0, 0.5, 1] })
+    io.observe(el)
+    document.addEventListener('visibilitychange', update)
+    return () => { stop(); io.disconnect(); document.removeEventListener('visibilitychange', update) }
+  }, [displayed, expanded, onSeen])
+
+  const citationClick = (citationId: number, articleId: string, location: 'inline' | 'sources') => () =>
+    sendSynthesisEvent('synthesis_citation_click', { search_id: searchId, arm, citation_id: citationId, article_id: articleId, location }, true)
 
   const submitFeedback = async (feedback: 'helpful' | 'not_relevant') => {
     if (feedbackPendingRef.current || voted) return   // no double votes from double clicks
@@ -327,28 +352,30 @@ export function SynthesisPanel({ query, onClose, isLoggedIn, onDisplayed }: Synt
   const breakdown = data.study_type_breakdown || { systematic_reviews: 0, rct: 0, retrospective: 0, case_reports: 0, total: 0 }
   const hasConflictingEvidence = data.synthesis_html.toLowerCase().includes('conflicting evidence')
 
-  const synthesisText = data.synthesis_html.replace(/<a[^>]*>(\[(\d+)\])<\/a>/g, '[$2]')
+  // Citations become real links (run 2 rendered them as plain "[n]": none was ever clickable)
+  const synthesisText = citationsToMarkdown(data.synthesis_html)
   const synthesisArticles = data.articles || []
 
   const CitationLink = (props: any) => {
     const { href, children } = props
-    const citationMatch = children?.toString().match(/\[(\d+)\]/)
-    if (citationMatch) {
-      const citationId = parseInt(citationMatch[1])
+    const citationId = citationNumber(href)
+    if (citationId !== null) {
       const article = synthesisArticles.find(a => a.citation_id === citationId)
-      if (article) {
-        return (
-          <a
-            href={`/article/${article.id}`}
-            style={{ color: 'var(--al-accent)', textDecoration: 'underline', textUnderlineOffset: '2px', fontWeight: 500 }}
-            title={article.title}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {children}
-          </a>
-        )
-      }
+      if (!article) return <span>{children}</span>   // unknown number: plain text, never a dead link
+      const onClick = citationClick(citationId, article.id, 'inline')
+      return (
+        <a
+          href={e1ArticleHref(article.id, e1SearchId)}
+          onClick={onClick}
+          onAuxClick={onClick}
+          style={{ color: 'var(--al-accent)', textDecoration: 'underline', textUnderlineOffset: '2px', fontWeight: 500 }}
+          title={article.title}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {children}
+        </a>
+      )
     }
     return (
       <a href={href} style={{ color: 'var(--al-accent)', textDecoration: 'underline', textUnderlineOffset: '2px' }} target="_blank" rel="noopener noreferrer">
@@ -552,7 +579,9 @@ export function SynthesisPanel({ query, onClose, isLoggedIn, onDisplayed }: Synt
 
       {/* ── Content ── */}
       {expanded && (
-        <div style={{ padding: '0 22px 22px' }}>
+        <div style={{ padding: '0 22px 22px', position: 'relative' }}>
+          {/* "Seen" marker over the synthesis's first lines (see the seen effect) */}
+          <div ref={seenRef} aria-hidden="true" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 240, pointerEvents: 'none' }} />
 
           {/* Synthesis prose */}
           <div style={{
@@ -665,7 +694,9 @@ export function SynthesisPanel({ query, onClose, isLoggedIn, onDisplayed }: Synt
                   {synthesisArticles.map((article) => (
                     <a
                       key={article.id}
-                      href={`/article/${article.id}`}
+                      href={e1ArticleHref(article.id, e1SearchId)}
+                      onClick={citationClick(article.citation_id, article.id, 'sources')}
+                      onAuxClick={citationClick(article.citation_id, article.id, 'sources')}
                       target="_blank"
                       rel="noopener noreferrer"
                       style={{

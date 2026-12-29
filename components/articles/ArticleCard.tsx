@@ -5,6 +5,7 @@ import { getEvidenceBadge } from '@/lib/utils/evidenceBadge'
 import { BookmarkButton } from './BookmarkButton'
 import { ShareButton } from './ShareButton'
 import { LazySummary } from './LazySummary'
+import { e1ArticleHref } from '@/lib/synthesis/e1'
 
 function parseLabels(labels: string[] | null | undefined): string[] {
   if (!labels || !Array.isArray(labels)) return []
@@ -20,9 +21,11 @@ function parseLabels(labels: string[] | null | undefined): string[] {
 
 type ArticleCardProps = {
   article: Article
+  /** E1: the enrolled search this result belongs to (lib/synthesis/e1.ts) */
+  e1SearchId?: string
 }
 
-export function ArticleCard({ article }: ArticleCardProps) {
+export function ArticleCard({ article, e1SearchId }: ArticleCardProps) {
   const cleanLabels = parseLabels(article.labels)
 
   const { level, label: evLabel, hue: evHue, dot: evDot } = getEvidenceBadge(article.strength_of_evidence, cleanLabels)
@@ -83,7 +86,7 @@ export function ArticleCard({ article }: ArticleCardProps) {
       </div>
 
       {/* Title */}
-      <Link href={`/article/${article.id}`} prefetch={false} style={{ textDecoration: 'none' }}>
+      <Link href={e1ArticleHref(article.id, e1SearchId)} prefetch={false} style={{ textDecoration: 'none' }}>
         <h3 style={{
           margin: '0 0 11px',
           fontFamily: 'var(--font-spectral, serif)',

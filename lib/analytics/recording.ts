@@ -19,6 +19,8 @@ export function isQATraffic(userAgent: string, headers: Headers): boolean {
 export const SYNTHESIS_EVENTS = [
   'synthesis_attempt', 'synthesis_run', 'synthesis_blocked', 'synthesis_insufficient',
   'synthesis_failed', 'synthesis_engaged', 'synthesis_busy_timeout', 'synthesis_client_error',
+  // synthesis-001 (E1): synthesis_engaged is retired (old rows stay); per-event schemas in lib/analytics/synthesisDetail.ts
+  'synthesis_eligible', 'synthesis_seen', 'synthesis_e1_view', 'synthesis_citation_click',
 ] as const
 export type SynthesisEvent = (typeof SYNTHESIS_EVENTS)[number]
 

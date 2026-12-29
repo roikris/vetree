@@ -18,7 +18,11 @@ type FeatureFlagsCache = {
 const CACHE_KEY = 'vetree_feature_flags'
 const CACHE_TTL = 5 * 60 * 1000 // 5 minutes
 
-export function useFeatureFlags() {
+/**
+ * fresh: skip the 5-minute cache and read the flags now (synthesis-001: the search page reads synthesis_autorun on
+ * every search, so a pause applies to the next search, not up to 5 minutes later). The result still refreshes the cache.
+ */
+export function useFeatureFlags({ fresh = false }: { fresh?: boolean } = {}) {
   const [flags, setFlags] = useState<Record<string, boolean>>({})
   const [loading, setLoading] = useState(true)
 
@@ -26,7 +30,7 @@ export function useFeatureFlags() {
     async function fetchFlags() {
       try {
         // Check cache first
-        const cached = localStorage.getItem(CACHE_KEY)
+        const cached = fresh ? null : localStorage.getItem(CACHE_KEY)
         if (cached) {
           const parsedCache: FeatureFlagsCache = JSON.parse(cached)
           const now = Date.now()
@@ -40,7 +44,7 @@ export function useFeatureFlags() {
         }
 
         // Fetch from API
-        const response = await fetch('/api/admin/feature-flags')
+        const response = await fetch('/api/admin/feature-flags', fresh ? { cache: 'no-store' } : undefined)
         if (!response.ok) {
           console.error('[useFeatureFlags] Failed to fetch flags')
           setLoading(false)
@@ -72,7 +76,7 @@ export function useFeatureFlags() {
     }
 
     fetchFlags()
-  }, [])
+  }, [fresh])
 
   return { flags, loading }
 }

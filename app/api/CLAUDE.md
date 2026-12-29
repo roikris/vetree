@@ -189,7 +189,9 @@ early. This does NOT use `EXCLUDED_USER_IDS` / `excludedUsersOrFilter()`.
 
 ```ts
 // Event names in use: save_intent_arrived, save_intent_auth_shown, save_intent_completed,
-// save_intent_resolved, signup_step_viewed, signup_step_completed, signup_error, wall_shown
+// save_intent_resolved, signup_step_viewed, signup_step_completed, signup_error, wall_shown,
+// synthesis_eligible | _seen | _citation_click | _e1_view | _client_error | _busy_timeout (synthesis-001: detail
+// reduced to a per-event allowlist, lib/analytics/synthesisDetail.ts; the server-only synthesis names are refused)
 // Body: { event_name: string, article_id?: string, detail?: Record<string, unknown> }
 // Always fire-and-forget — route never returns error to caller
 ```
@@ -357,7 +359,9 @@ const platformRules = {
 Search: single RPC call — `search_articles_synthesis(search_query, candidate_limit=50, final_limit=15)`.
 This is NOT the feed's search (progressive `search_articles_batch` batches with a zero-result fallback). The RPC does ranked scoring internally.
 
-1. Check `topic_synthesis` feature flag
+0. Pause (synthesis-001, E1): `synthesis_autorun` off / absent / unreadable → only `trigger` `click` | `explicit` is served;
+   anything else (incl. no trigger, busy retries) → 200 `{paused:true}` before any event or spend (CLAUDE.md "Synthesis experiment E1")
+1. Check `topic_synthesis` feature flag (read together with `synthesis_autorun`)
 2. Normalize query (normalizeQuery.ts)
 3. Check `topic_syntheses` cache (query_normalized match, expires_at > now, search_version >= 2)
    - Cache entries with < 3 articles are treated as invalid and regenerated
@@ -367,7 +371,7 @@ This is NOT the feed's search (progressive `search_articles_batch` batches with 
 7. Call Claude Sonnet — numbered citation instructions, no outside knowledge allowed
 8. Validate citations (no hallucinated IDs), convert [N] → clickable /article/[id] links
 9. Cache for 7 days with search_version=2
-10. Track via `analytics_events` (`synthesis_run` on both cache hit and miss, plus `synthesis_attempt|blocked|insufficient|failed`) — never `page_views` (migration 065). Production deployment only, never QA traffic (`lib/analytics/recording.ts`); read with `countSynthesisEvents()` (`lib/analytics/synthesisEvents.ts`)
+10. Track via `analytics_events` (`synthesis_run` on both cache hit and miss, plus `synthesis_attempt|blocked|insufficient|failed`) — never `page_views` (migration 065). Production deployment only, never QA traffic (`lib/analytics/recording.ts`). Each row carries `traffic_class` and `detail {search_id, arm, trigger, attempt_id, ip_hash}` from the request body (`synthesisRequestMeta`, malformed → dropped), `synthesis_blocked` also `reason` (`rate_limit` | `daily_cap`). No query text, no raw IP. E1 reads them on /admin/campaign; `countSynthesisEvents()` (`lib/analytics/synthesisEvents.ts`) counts totals
 
 ## Analysis Agent Flow
 1. Daily (02:00 UTC): `/api/admin/analytics/aggregate` → SQL aggregation → `analytics_daily_snapshot`

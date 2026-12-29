@@ -377,7 +377,7 @@ GSC_SERVICE_ACCOUNT_JSON         # GitHub Actions secret ONLY (not Vercel): read
 - Article enrichment pipeline (GitHub Action, daily at 07:00 UTC)
 - Admin dashboard: /admin (overview, users, reports, pipeline, analytics, growth, security)
 - Growth OS: daily posts (one article → every platform, Generate All, AI Photos tab) + Synthesis Posts + Digest Preview (dry-run)
-- Topic Synthesis: AI evidence synthesis with citations, cached in topic_syntheses table
+- Topic Synthesis: AI evidence synthesis with citations, cached in topic_syntheses table — see "Synthesis experiment E1" below
 - Analysis Agent: daily SQL aggregation + signal extraction; Friday insights → Slack
 - Security Agent: weekly scan (19+ checks) → noise removal → persistence tracking → dynamic checks → Claude-generated fix prompts → Slack
 - Weekly email digest (Resend, Friday 10:00 UTC, all confirmed users)
@@ -572,6 +572,31 @@ do (smoke runs searched production). Synthesis events moved out of page_views by
 User Retention (`/api/admin/analytics/retention`) reads every signed-in human page view of the last 30 days with
 admin/test excluded (before 2026-10-04 it included them and could stop at 1,000 rows).
 
+## Synthesis experiment E1 (synthesis-001, Roi 2026-12-29)
+Run 2 of the auto-run experiment (2026-09-29 → 12-27) closed **inconclusive on value, cheap to run** —
+`docs/experiments/synthesis-run2.md` (findings, both agents' reviews, the 3 agreed changes, the E1 design). Rules:
+- **Chip arrivals never auto-run** (`via=chip`, `searchVia()`): they get the "Synthesize the evidence" button. Neither do
+  automated browsers. `?synthesize=true` and `/synthesis/[query]` are explicit requests (trigger `explicit`).
+- **E1 = auto-run vs button per browser on TYPED searches, 26 weeks, descriptive** (`E1_START`/`E1_END` in
+  `lib/synthesis/experiment.ts`, copied in the Slack reminder; logic in `lib/synthesis/e1.ts`). Outside the window typed
+  searches auto-run as in run 2. Enrollment needs the one-use typed-search marker (search box Enter, landing form —
+  `markTypedSearch`); chips, direct URLs, reloads and filter clicks never enroll. An enrolled search's result links and
+  synthesis citations carry `?e1=<search_id>`; the article page reports `synthesis_e1_view` and strips it
+  (`E1ViewReporter`). **A new link to an article from search results or the panel must use `e1ArticleHref()`**, or its
+  visits are lost to the experiment; the Grove view (own feed) is deliberately untagged.
+- **Pause switch = feature flag `synthesis_autorun`** (migration 097; toggle on /admin/campaign). Off / absent /
+  unreadable → no automatic synthesis, no enrollment, and `/api/synthesis/generate` serves only `click` / `explicit`
+  triggers (`{paused:true}` otherwise). The search page reads flags fresh on every search.
+- **Events** (analytics_events): server — attempt / run / blocked (`detail.reason`) / insufficient / failed, now with
+  `traffic_class` and `detail {search_id, arm, trigger, attempt_id, ip_hash}`; browser — `synthesis_eligible`,
+  `synthesis_seen` (replaces `synthesis_engaged`, retired), `synthesis_citation_click`, `synthesis_e1_view`,
+  `synthesis_client_error`, `synthesis_busy_timeout`, each stored through a per-event allowlist
+  (`lib/analytics/synthesisDetail.ts`, no query text). `/api/analytics/event` refuses the server-only names.
+- **Dashboard** /admin/campaign: E1 per-arm results (Wilson / Newcombe; first search per browser; humans only), the harm
+  stop (≥ 20 attempts and > 25% harmful in 28 days, or any daily-cap refusal in 7 days → Roi decides), the pause toggle,
+  run 2's frozen summary. The traffic lights and snapshot KPIs are retired. Below 10 browsers per arm at the end → the
+  button (cheaper) by default.
+
 ## Filter Caching (pagination performance)
 ```ts
 // Cache journal and evidence level lists — they rarely change
@@ -588,7 +613,7 @@ export const getDistinctEvidenceLevels = unstable_cache(async () => { ... }, ['d
 | enrich-articles.yml | 07:00 UTC daily | Enrich pending articles (1h after sync); then job `score` rates unscored Growth OS candidates and compares them with recent posts (`scripts/score-growth-articles.mts`, growth-004 / 007) |
 | backfill-articles.yml | Manual | Historical article import |
 | weekly-digest.yml | Friday 10:00 UTC | Send email digest |
-| growth-daily-reminder.yml | 03:00 UTC daily | Slack reminder for content post |
+| growth-daily-reminder.yml | 03:00 UTC daily | Slack: synthesis E1 day n/182, enrolled searches per arm, pause state |
 | analysis-agent.yml | 02:00 UTC daily (aggregate+signals) + Friday 12:00 UTC (insights) | Analytics agent |
 | security-agent.yml | Thursday 19:00 UTC | Security scan |
 | qa-smoke.yml | Mon–Sat 06:00 UTC (essentials); Sunday 06:00 UTC (full); every deploy (HTTP health check only); manual | Production smoke (job `smoke-production`); tests tagged `@weekly` run only in the full suite; post-deploy waits for `/api/version` to serve the pushed commit, then checks home, `/api/version`, `/api/stats/public` and a sitemap article (Slack on failure); Slack only on failure/flaky |

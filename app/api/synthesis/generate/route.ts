@@ -7,7 +7,10 @@ import Anthropic from '@anthropic-ai/sdk'
 import { normalizeQuery } from '@/lib/utils/normalizeQuery'
 import * as Sentry from '@sentry/nextjs'
 import { Redis } from '@upstash/redis'
-import { synthesisLimiter, rateLimitIP } from '@/lib/ratelimit'
+import { synthesisLimiter, rateLimitIP, getClientIP } from '@/lib/ratelimit'
+import { hashIP } from '@/lib/ipHash'
+import { trafficClassFor } from '@/lib/analytics/staleBrowser'
+import { synthesisRequestMeta } from '@/lib/synthesis/e1'
 import { detectBotName } from '@/lib/bot-detection'
 import { analyticsRecordingEnabled, isQATraffic } from '@/lib/analytics/recording'
 import { CLAUDE_MODEL, NO_UPFRONT_THINKING, responseText } from '@/lib/ai/model'
@@ -55,7 +58,7 @@ export async function POST(request: NextRequest) {
   try {
     // A body that isn't JSON is the caller's error (400), never a captured exception: JSON.parse
     // errors quote the raw input, which would carry whatever was sent into Sentry
-    let body: { query?: unknown }
+    let body: Record<string, unknown>
     try {
       body = await request.json()
     } catch {
@@ -82,6 +85,20 @@ export async function POST(request: NextRequest) {
       process.env.SUPABASE_SERVICE_ROLE_KEY!
     )
 
+    // Pause (synthesis-001): with the synthesis_autorun flag off — or absent / unreadable — only a reader's own click
+    // or an explicit article-page request is served. Automatic requests, and requests without a trigger (tabs opened
+    // before this deploy), get {paused:true} before anything is recorded or spent; the panel shows the button.
+    // Checked on every request, busy retries included, so a pause stops paid calls at once.
+    const meta = synthesisRequestMeta(body)
+    const { data: flagRows, error: flagError } = await supabase
+      .from('feature_flags')
+      .select('flag_name, enabled')
+      .in('flag_name', ['topic_synthesis', 'synthesis_autorun'])
+    const flagOn = (name: string) => !flagError && (flagRows ?? []).some(r => r.flag_name === name && r.enabled === true)
+    if (!flagOn('synthesis_autorun') && meta.trigger !== 'click' && meta.trigger !== 'explicit') {
+      return NextResponse.json({ paused: true })
+    }
+
     // Get current user ID if authenticated
     const { createClient } = await import('@/lib/supabase/server')
     const userSupabase = await createClient()
@@ -96,22 +113,26 @@ export async function POST(request: NextRequest) {
     // and a failure reaches Sentry — a lost run is a lost experiment data point.
     //   synthesis_attempt       — a reader asked for a synthesis (busy-topic retries excluded)
     //   synthesis_run           — a synthesis was served (cache hit or new generation)
-    //   synthesis_blocked       — a new generation was refused by a cost control (429 / daily cap)
+    //   synthesis_blocked       — a new generation was refused by a cost control (detail.reason rate_limit | daily_cap)
     //   synthesis_insufficient  — fewer than 3 relevant studies; nothing to synthesize
     //   synthesis_failed        — the generation errored (Claude, database, Redis)
-    // (The panel records synthesis_engaged, synthesis_busy_timeout and synthesis_client_error via
-    //  /api/analytics/event.)
-    // Returns the stored event's created_at (null when not recorded); the client counts engagement
-    // only for a recorded run, and only when that timestamp is inside the experiment window.
+    // (The browser records synthesis_eligible / _seen / _citation_click / _e1_view / _busy_timeout / _client_error via
+    //  /api/analytics/event.) Each row carries traffic_class (as that route) and detail {search_id, arm, trigger,
+    //  attempt_id, ip_hash} from the request (synthesis-001) — never the query text or the raw IP.
+    // Returns the stored event's created_at (null when not recorded).
     const userAgent = request.headers.get('user-agent') || ''
     const recording = analyticsRecordingEnabled() && !isQATraffic(userAgent, request.headers)
     const botName = detectBotName(userAgent)
+    const ip = getClientIP(request)
+    const trafficClass = botName ? null : trafficClassFor(ip, userAgent)
+    const eventDetail = Object.fromEntries(Object.entries({ ...meta, ip_hash: hashIP(ip) }).filter(([, v]) => v !== null))
     const recordEvent = async (
-      event: 'synthesis_attempt' | 'synthesis_run' | 'synthesis_blocked' | 'synthesis_insufficient' | 'synthesis_failed'
+      event: 'synthesis_attempt' | 'synthesis_run' | 'synthesis_blocked' | 'synthesis_insufficient' | 'synthesis_failed',
+      extra: Record<string, string> = {},
     ): Promise<string | null> => {
       if (!recording) return null
       const { data, error } = await supabase.from('analytics_events')
-        .insert({ event_name: event, user_id: userId, bot_name: botName })
+        .insert({ event_name: event, user_id: userId, bot_name: botName, traffic_class: trafficClass, detail: { ...eventDetail, ...extra } })
         .select('created_at')
         .single()
       if (error) {
@@ -121,19 +142,14 @@ export async function POST(request: NextRequest) {
       }
       return data?.created_at ?? null
     }
-    const trackOutcome = async (event: Parameters<typeof recordEvent>[0]) => (await recordEvent(event)) !== null
+    const trackOutcome = async (event: Parameters<typeof recordEvent>[0], extra?: Record<string, string>) =>
+      (await recordEvent(event, extra)) !== null
     recordFailure = () => trackOutcome('synthesis_failed')
     // One attempt per reader request; the panel's busy-topic retries are marked and not counted
     if (request.headers.get('x-synthesis-retry') !== '1') await trackOutcome('synthesis_attempt')
 
-    // Check if feature is enabled
-    const { data: flag } = await supabase
-      .from('feature_flags')
-      .select('enabled')
-      .eq('flag_name', 'topic_synthesis')
-      .single()
-
-    if (!flag?.enabled) {
+    // Check if feature is enabled (read with synthesis_autorun above)
+    if (!flagOn('topic_synthesis')) {
       return NextResponse.json(
         { error: 'Topic synthesis is currently unavailable' },
         { status: 503 }
@@ -271,11 +287,11 @@ export async function POST(request: NextRequest) {
     // conflict or an insufficient-evidence answer never spends a reader's allowance or budget.
     const { success: withinLimit } = await synthesisLimiter.limit(`synthesis:${userId ?? rateLimitIP(request)}`)
     if (!withinLimit) {
-      await trackOutcome('synthesis_blocked')
+      await trackOutcome('synthesis_blocked', { reason: 'rate_limit' })
       return NextResponse.json({ error: 'Too many syntheses — please wait a few minutes and try again.', retryable: false }, { status: 429 })
     }
     if (!(await reserveGeneration(redis, supabase))) {
-      await trackOutcome('synthesis_blocked')
+      await trackOutcome('synthesis_blocked', { reason: 'daily_cap' })
       // Expected once the cap is hit: report it once per day per server instance, not per request
       const today = new Date().toISOString().slice(0, 10)
       if (capReportedOn !== today) {

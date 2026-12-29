@@ -7,6 +7,7 @@ import { RegistrationWall } from '@/components/ui/RegistrationWall'
 import { SoftRegistrationPrompt } from '@/components/articles/SoftRegistrationPrompt'
 import { ArticleAppBar } from '@/components/articles/ArticleAppBar'
 import { SaveIntentHandler } from '@/components/articles/SaveIntentHandler'
+import { E1ViewReporter } from '@/components/articles/E1ViewReporter'
 import { OriginalAbstract } from '@/components/articles/OriginalAbstract'
 import { InlineSave } from '@/components/articles/InlineSave'
 import { lookupLabels, rankRelated } from '@/lib/articles/related'
@@ -198,6 +199,7 @@ export default async function ArticlePage({ params }: PageProps) {
       />
 
       <ArticleViewTracker isLoggedIn={isLoggedIn} />
+      <E1ViewReporter articleId={article.id} />
       {!isLoggedIn && <RegistrationWall />}
       <SaveIntentHandler articleId={article.id} relatedArticles={relatedArticles.slice(0, 3)} />
 

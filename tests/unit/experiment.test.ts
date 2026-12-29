@@ -1,62 +1,69 @@
 // lib/synthesis/experiment.ts + the daily Slack reminder (.github/workflows/scripts/growth-daily-reminder.js),
-// which copies its window — admin-002: the reminder still counted from run 1 ("Day 117/90").
+// which copies its window — admin-002: the reminder once counted from run 1 ("Day 117/90"). Since synthesis-001 the
+// reminder reports experiment E1; run 2's helpers stay for history (insights route).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  EXPERIMENT_KICKOFF_DATE, EXPERIMENT_END_DATE, EXPERIMENT_TOTAL_DAYS, EXPERIMENT_BASELINE_START, EXPERIMENT_BASELINE_END,
-  experimentDayNumber, experimentPhase,
+  experimentDayNumber, experimentPhase, E1_START, E1_END, E1_TOTAL_DAYS, e1DayNumber, e1Phase,
 } from '../../lib/synthesis/experiment'
 import reminder from '../../.github/workflows/scripts/growth-daily-reminder.js'
 
-test('the reminder uses the same run-2 window and baseline as the Campaign page', () => {
-  assert.equal(reminder.KICKOFF_DATE, EXPERIMENT_KICKOFF_DATE)
-  assert.equal(reminder.END_DATE, EXPERIMENT_END_DATE)
-  assert.equal(reminder.TOTAL_DAYS, EXPERIMENT_TOTAL_DAYS)
-  assert.equal(reminder.BASELINE_START, EXPERIMENT_BASELINE_START)
-  assert.equal(reminder.BASELINE_END, EXPERIMENT_BASELINE_END)
+test('run 2 day counter and phase are unchanged history: day 1 → 90, ended from 2026-12-28', () => {
+  assert.equal(experimentDayNumber('2026-09-29'), 1)
+  assert.equal(experimentDayNumber('2026-12-27'), 90)
+  assert.equal(experimentPhase(new Date('2026-12-27T23:59:59Z')), 'running')
+  assert.equal(experimentPhase(new Date('2026-12-28T00:00:00Z')), 'ended')
 })
 
-test('day counter: kickoff is day 1, 2026-10-14 is day 16, end is day 90, clamped both sides', () => {
-  for (const [date, day] of [['2026-09-29', 1], ['2026-10-14', 16], ['2026-12-27', 90], ['2027-02-01', 90], ['2026-09-01', 1]] as const) {
-    assert.equal(experimentDayNumber(date), day, date)
+test('E1 window: 182 days inclusive, and the reminder uses the same window', () => {
+  assert.equal((Date.parse(`${E1_END}T00:00:00Z`) - Date.parse(`${E1_START}T00:00:00Z`)) / 86400000 + 1, E1_TOTAL_DAYS)
+  assert.equal(reminder.E1_START, E1_START)
+  assert.equal(reminder.E1_END, E1_END)
+  assert.equal(reminder.E1_TOTAL_DAYS, E1_TOTAL_DAYS)
+})
+
+test('E1 day counter and phase, app and reminder alike', () => {
+  const plus = (d: number) => new Date(Date.parse(`${E1_START}T00:00:00Z`) + d * 86400000).toISOString().slice(0, 10)
+  for (const [date, day] of [[E1_START, 1], [plus(15), 16], [E1_END, 182], [plus(400), 182], [plus(-30), 1]] as const) {
+    assert.equal(e1DayNumber(date), day, date)
     assert.equal(reminder.dayNumber(date), day, `reminder ${date}`)
   }
-})
-
-test('phase: ended only from 2026-12-28 00:00 UTC', () => {
-  for (const [iso, p] of [
-    ['2026-09-28T23:59:59Z', 'before'], ['2026-09-29T00:00:00Z', 'running'],
-    ['2026-12-27T23:59:59Z', 'running'], ['2026-12-28T00:00:00Z', 'ended'],
+  const end1 = new Date(Date.parse(`${E1_END}T00:00:00Z`) + 86400000)
+  for (const [t, p] of [
+    [new Date(Date.parse(`${E1_START}T00:00:00Z`) - 1), 'before'], [new Date(`${E1_START}T00:00:00Z`), 'running'],
+    [new Date(end1.getTime() - 1), 'running'], [end1, 'ended'],
   ] as const) {
-    assert.equal(experimentPhase(new Date(iso)), p, iso)
-    assert.equal(reminder.phase(new Date(iso)), p, `reminder ${iso}`)
+    assert.equal(e1Phase(t), p, t.toISOString())
+    assert.equal(reminder.phase(t), p, `reminder ${t.toISOString()}`)
   }
 })
 
-const snap = (date: string, v: number) => ({ date, dau: v, mau: v * 10, registered_mau: v, median_session_duration_seconds: v * 10 })
-
-test('message: run-2 day from the latest in-window snapshot, engaged as a run-2 total, baseline = May 21 – Jun 19 only', () => {
-  const rows = [snap('2026-05-21', 10), snap('2026-06-19', 10), snap('2026-07-01', 999), snap('2026-10-13', 20)]
-  const { msg, day, state } = reminder.buildMessage({ rows, engagedTotal: 7, now: new Date('2026-10-14T03:00:00Z') })
-  assert.equal(state, 'running')
-  assert.equal(day, 15) // latest snapshot 2026-10-13, as the Campaign page
-  assert.match(msg, /Day 15\/90/)
-  assert.match(msg, /7 run-2 total/)
-  assert.doesNotMatch(msg, /\/day/)
-  assert.match(msg, /baseline 1m 40s/) // 100 s: run-1 rows (2026-07-01) are not in the baseline
-  assert.match(msg, /still include days before kickoff until 2026-10-29/)
+test('message: day n/182 with enrolled counts per arm; a failed count never reads as zero; pause said', () => {
+  const day7 = new Date(Date.parse(`${E1_START}T03:00:00Z`) + 6 * 86400000)
+  const ok = reminder.buildMessage({ enrolled: { auto: 3, button: 4 }, paused: false, now: day7 })
+  assert.equal(ok.state, 'running')
+  assert.match(ok.msg, /Day 7\/182/)
+  assert.match(ok.msg, /\*3\* auto-run · \*4\* button/)
+  assert.doesNotMatch(ok.msg, /PAUSED|🟢|🔴|baseline/)
+  const failed = reminder.buildMessage({ enrolled: null, paused: true, now: day7 })
+  assert.match(failed.msg, /— \(count failed\)/)
+  assert.match(failed.msg, /PAUSED/)
+  assert.match(reminder.buildMessage({ enrolled: null, paused: null, now: day7 }).msg, /Could not read the pause switch/)
+  const before = reminder.buildMessage({ enrolled: { auto: 0, button: 0 }, paused: false, now: new Date('2026-12-30T03:00:00Z') })
+  assert.equal(before.state, 'before')
+  assert.match(before.msg, new RegExp(`starts ${E1_START}`))
+  assert.doesNotMatch(before.msg, /enrolled/)
+  const ended = reminder.buildMessage({ enrolled: { auto: 50, button: 60 }, paused: false, now: new Date(Date.parse(`${E1_END}T00:00:00Z`) + 2 * 86400000) })
+  assert.match(ended.msg, new RegExp(`ended ${E1_END}`))
 })
 
-test('message: a failed engaged count never reads as zero; after the end it says ended', () => {
-  const rows = [snap('2026-12-27', 20)]
-  const { msg, state } = reminder.buildMessage({ rows, engagedTotal: null, now: new Date('2026-12-28T03:00:00Z') })
-  assert.equal(state, 'ended')
-  assert.match(msg, /ended 2026-12-27/)
-  assert.match(msg, /— \(count failed\) run-2 total/)
-  assert.doesNotMatch(msg, /rolling windows/)
+test('an unknown test account id is said, not hidden', () => {
+  const day7 = new Date(Date.parse(`${E1_START}T03:00:00Z`) + 6 * 86400000)
+  const { msg } = reminder.buildMessage({ enrolled: { auto: 1, button: 1 }, paused: false, now: day7, testUserExcluded: false })
+  assert.match(msg, /test account not excluded — its id could not be found/)
 })
 
-test('engaged count excludes the same accounts as excludedUsersOrFilter (admin + TEST_USER_ID)', async () => {
+test('the enrollment count excludes the same accounts as excludedUsersOrFilter (admin + TEST_USER_ID)', async () => {
   const { excludedUsersOrFilter, EXCLUDED_USER_IDS } = await import('../../lib/analytics-excluded-ids')
   const admin = '90cb8294-b593-4144-a9f5-23ca52dd5e35'
   assert.ok(EXCLUDED_USER_IDS.includes(admin))
@@ -65,19 +72,6 @@ test('engaged count excludes the same accounts as excludedUsersOrFilter (admin +
   assert.equal(reminder.excludedUsersOrFilter(` ${t} `), `user_id.is.null,and(user_id.neq.${admin},user_id.neq.${t})`)
   assert.equal(reminder.excludedUsersOrFilter(''), `user_id.is.null,user_id.neq.${admin}`)
   assert.throws(() => reminder.excludedUsersOrFilter('not-a-uuid'), /not a valid UUID/)
-})
-
-test('ended: decided by the send time, not the snapshot; snapshots after the window are ignored', () => {
-  const rows = [snap('2026-12-20', 20), snap('2027-01-05', 99)]
-  const { msg, day, state } = reminder.buildMessage({ rows, engagedTotal: 3, now: new Date('2027-01-06T03:00:00Z') })
-  assert.equal(state, 'ended')
-  assert.equal(day, 83) // the latest in-window snapshot (2026-12-20), not 2027-01-05
-  assert.match(msg, /Latest snapshot: 2026-12-20/)
-})
-
-test('an unknown test account id is said, not hidden', () => {
-  const { msg } = reminder.buildMessage({ rows: [snap('2026-10-13', 20)], engagedTotal: 5, now: new Date('2026-10-14T03:00:00Z'), testUserExcluded: false })
-  assert.match(msg, /test account not excluded — its id could not be found/)
 })
 
 test('test account id: TEST_USER_ID first, else found by email (paged, case-insensitive), else null', async () => {
