@@ -167,9 +167,10 @@ export default async function CampaignPage() {
       <section className={card}>
         <h2 className={h2}>Run 2 (concluded {EXPERIMENT_END_DATE})</h2>
         <p className="text-sm mb-3">
-          {EXPERIMENT_KICKOFF_DATE} → {EXPERIMENT_END_DATE}: <strong>inconclusive on value, cheap to run.</strong> Auto-run
-          served {RUN2.runs} syntheses to humans from {RUN2.attempts} requests ({RUN2.signedInUsers} signed-in readers), with
-          no failures, blocks or busy timeouts. Of {RUN2.engaged} &ldquo;engaged&rdquo; events, {RUN2.engagedChipCrawlers} were
+          {EXPERIMENT_KICKOFF_DATE} → {EXPERIMENT_END_DATE}: <strong>inconclusive on value, cheap to run.</strong> The server
+          recorded {RUN2.runs} serves from {RUN2.attempts} requests after excluding crawlers and the admin — an upper bound,
+          since server events had no traffic class then. {RUN2.signedInUsers} signed-in readers used it. No failures, blocks
+          or busy timeouts were recorded. Of {RUN2.engaged} &ldquo;engaged&rdquo; events, {RUN2.engagedChipCrawlers} were
           landing-chip searches by one-view visitors (crawlers), no engagement was followed by an article visit, and no
           reader voted. Citations were not clickable. Site-wide metrics moved, but bot fleets and daily posting drove them.
         </p>

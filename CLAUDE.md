@@ -591,7 +591,8 @@ Run 2 of the auto-run experiment (2026-09-29 → 12-27) closed **inconclusive on
   `traffic_class` and `detail {search_id, arm, trigger, attempt_id, ip_hash}`; browser — `synthesis_eligible`,
   `synthesis_seen` (replaces `synthesis_engaged`, retired), `synthesis_citation_click`, `synthesis_e1_view`,
   `synthesis_client_error`, `synthesis_busy_timeout`, each stored through a per-event allowlist
-  (`lib/analytics/synthesisDetail.ts`, no query text). `/api/analytics/event` refuses the server-only names.
+  (`lib/analytics/synthesisDetail.ts`, no query text). `/api/analytics/event` refuses every other `synthesis_*` name
+  (the server-only ones included).
 - **Dashboard** /admin/campaign: E1 per-arm results (Wilson / Newcombe; first search per browser; humans only), the harm
   stop (≥ 20 attempts and > 25% harmful in 28 days, or any daily-cap refusal in 7 days → Roi decides), the pause toggle,
   run 2's frozen summary. The traffic lights and snapshot KPIs are retired. Below 10 browsers per arm at the end → the

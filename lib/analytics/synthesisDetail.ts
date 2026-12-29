@@ -21,15 +21,16 @@ const SCHEMAS: Record<string, Record<string, (v: unknown) => boolean>> = {
   synthesis_busy_timeout: { attempt_id: isUuid, search_id: isUuid },
 }
 
-/** Events only the generate route writes — a browser posting one would forge the harm and served counts */
-export const SERVER_ONLY_SYNTHESIS_EVENTS = [
-  'synthesis_attempt', 'synthesis_run', 'synthesis_blocked', 'synthesis_insufficient', 'synthesis_failed',
-] as const
+
+/** A browser may send this synthesis_* name: it has a schema. Any other synthesis_* name is refused (typos included). */
+export function isAcceptedSynthesisName(eventName: string): boolean {
+  return !eventName.startsWith('synthesis_') || Object.hasOwn(SCHEMAS, eventName)
+}
 
 /** The stored detail for a browser-sent synthesis event; null when the name is not a synthesis event */
 export function sanitizeSynthesisDetail(eventName: string, detail: unknown): Record<string, unknown> | null {
   if (!isSynthesisEvent(eventName)) return null
-  const schema = SCHEMAS[eventName] ?? {}   // e.g. the retired synthesis_engaged: nothing kept
+  const schema = SCHEMAS[eventName] ?? {}   // a name without a schema keeps nothing (the route refuses it anyway)
   const src = detail && typeof detail === 'object' ? detail as Record<string, unknown> : {}
   const out: Record<string, unknown> = {}
   for (const [key, valid] of Object.entries(schema)) {

@@ -101,6 +101,10 @@ export function SynthesisPanel({ query, searchId, arm, trigger, e1SearchId, onCl
 
     // One attempt id per reader request: the request, its busy retries and any client report share it (E1 harm rate)
     const attemptId = crypto.randomUUID()
+    // A reader's "Try again" is their own click — served even while auto-run is paused
+    const requestTrigger: SynthesisTrigger = attempt > 0 ? 'click' : trigger
+    // Set when the failure needs no client report: a cost-control refusal (not harm), or a busy timeout already sent
+    let reported = false
     async function fetchSynthesis() {
       setLoading(true)
       setError(null)
@@ -109,7 +113,7 @@ export function SynthesisPanel({ query, searchId, arm, trigger, e1SearchId, onCl
           const response = await fetch('/api/synthesis/generate', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', ...(tries > 0 ? { 'x-synthesis-retry': '1' } : {}) },
-            body: JSON.stringify({ query, search_id: searchId || undefined, arm: arm ?? undefined, trigger, attempt_id: attemptId })
+            body: JSON.stringify({ query, search_id: searchId || undefined, arm: arm ?? undefined, trigger: requestTrigger, attempt_id: attemptId })
           })
           if (cancelled) return
           // Paused (synthesis_autorun off) — checked before the busy retries, so a pause during a busy wait stops
@@ -127,9 +131,12 @@ export function SynthesisPanel({ query, searchId, arm, trigger, e1SearchId, onCl
           if (response.status === 409) {
             // Terminal outcome for the experiment: the reader waited out every retry
             sendSynthesisEvent('synthesis_busy_timeout', { attempt_id: attemptId, search_id: searchId })
+            reported = true
           }
           if (!response.ok) {
             const errorData = await response.json().catch(() => ({}))
+            // The rate limit / daily cap answer retryable:false and are recorded by the route as synthesis_blocked
+            if (errorData.retryable === false) reported = true
             throw new Error(errorData.error || 'Failed to generate synthesis')
           }
           const result = await response.json()
@@ -141,9 +148,10 @@ export function SynthesisPanel({ query, searchId, arm, trigger, e1SearchId, onCl
           return
         }
       } catch (err) {
-        // The request never got an answer (network): the server could not record it. Best
-        // effort — if the network is down this report is lost too.
-        if (err instanceof TypeError) {
+        // Every failure the reader sees is reported with this attempt's id — no answer (network), a gateway error, an
+        // unreadable response — since the server may have recorded only the attempt, or even a run. Best effort: if the
+        // network is down this report is lost too. Not for a panel already closed, nor cost-control refusals.
+        if (!cancelled && !reported) {
           sendSynthesisEvent('synthesis_client_error', { attempt_id: attemptId, search_id: searchId }, true)
         }
         if (!cancelled) setError(err instanceof Error ? err.message : 'Unknown error')
@@ -183,8 +191,11 @@ export function SynthesisPanel({ query, searchId, arm, trigger, e1SearchId, onCl
     return () => { stop(); io.disconnect(); document.removeEventListener('visibilitychange', update) }
   }, [displayed, expanded, onSeen])
 
-  const citationClick = (citationId: number, articleId: string, location: 'inline' | 'sources') => () =>
+  // Left click, or a middle click (auxclick with button 1) — never a right click that only opens the context menu
+  const citationClick = (citationId: number, articleId: string, location: 'inline' | 'sources') => (e: React.MouseEvent) => {
+    if (e.type === 'auxclick' && e.button !== 1) return
     sendSynthesisEvent('synthesis_citation_click', { search_id: searchId, arm, citation_id: citationId, article_id: articleId, location }, true)
+  }
 
   const submitFeedback = async (feedback: 'helpful' | 'not_relevant') => {
     if (feedbackPendingRef.current || voted) return   // no double votes from double clicks

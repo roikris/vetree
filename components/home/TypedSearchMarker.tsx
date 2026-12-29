@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { markTypedSearch } from '@/lib/synthesis/e1'
+import { currentAddress, markTypedSearch } from '@/lib/synthesis/e1'
 
 /**
  * Rendered inside the landing page's plain GET search form (a server component): marks the submitted text as a typed
@@ -16,7 +16,7 @@ export function TypedSearchMarker() {
     const onSubmit = () => {
       const input = form.elements.namedItem('search')
       if (input instanceof HTMLInputElement) {
-        try { markTypedSearch(window.sessionStorage, input.value) } catch { /* storage unavailable */ }
+        try { markTypedSearch(window.sessionStorage, input.value, currentAddress(window.location)) } catch { /* storage unavailable */ }
       }
     }
     form.addEventListener('submit', onSubmit)

@@ -11,7 +11,7 @@ import {
   citationNumber, synthesisRequestMeta, wilson, newcombeDiff, analyzeE1, harmSummary, E1_UNIT_KEY, E1_PENDING_KEY,
   type ArrivalInput,
 } from '../../lib/synthesis/e1'
-import { sanitizeSynthesisDetail } from '../../lib/analytics/synthesisDetail'
+import { sanitizeSynthesisDetail, isAcceptedSynthesisName } from '../../lib/analytics/synthesisDetail'
 import { E1_START } from '../../lib/synthesis/experiment'
 
 const U1 = '11111111-1111-4111-8111-111111111111'
@@ -55,17 +55,21 @@ test('decideArrival: not typed / filtered / no storage → not enrolled; outside
   assert.equal(decideArrival({ ...base, synthesisOn: false }).open, null)
 })
 
-test('typed marker: one use, this query only, at most 60 s old', () => {
+test('typed marker: one use, this query only, a real navigation, at most 60 s old', () => {
   const s = new MemStorage()
-  markTypedSearch(s, '  feline hypertension ', 1000)
-  assert.equal(consumeTypedSearch(s, 'feline hypertension', 2000), true)
-  assert.equal(consumeTypedSearch(s, 'feline hypertension', 2000), false, 'a reload never re-enrolls')
-  markTypedSearch(s, 'feline hypertension', 0)
-  assert.equal(consumeTypedSearch(s, 'feline hypertension', 60_001), false, 'stale')
-  markTypedSearch(s, 'cats', 0)
-  assert.equal(consumeTypedSearch(s, 'dogs', 10), false)
+  const target = '/?search=feline+hypertension'
+  markTypedSearch(s, '  feline hypertension ', '/', 1000)
+  assert.equal(consumeTypedSearch(s, 'feline hypertension', target, 2000), true)
+  assert.equal(consumeTypedSearch(s, 'feline hypertension', target, 2000), false, 'a reload never re-enrolls')
+  markTypedSearch(s, 'feline hypertension', '/', 0)
+  assert.equal(consumeTypedSearch(s, 'feline hypertension', target, 60_001), false, 'stale')
+  markTypedSearch(s, 'cats', '/', 0)
+  assert.equal(consumeTypedSearch(s, 'dogs', '/?search=dogs', 10), false)
   assert.equal(s.getItem(E1_PENDING_KEY), null, 'removed even when it did not match')
-  assert.equal(consumeTypedSearch(null, 'x'), false)
+  // the same search submitted again on its own results page: no navigation → a later reload is not typed
+  markTypedSearch(s, 'feline hypertension', target, 0)
+  assert.equal(consumeTypedSearch(s, 'feline hypertension', target, 10), false)
+  assert.equal(consumeTypedSearch(null, 'x', '/'), false)
 })
 
 test('unit: drawn once and kept; malformed or unavailable storage → none', () => {
@@ -100,8 +104,16 @@ test('request meta: only well-formed values are recorded', () => {
 test('event schemas: allowlisted fields only — no query text, bad values dropped; other events untouched', () => {
   assert.deepEqual(sanitizeSynthesisDetail('synthesis_seen', { search_id: S1, unit_id: U1, arm: 'auto', query: 'secret' }), { search_id: S1, unit_id: U1, arm: 'auto' })
   assert.deepEqual(sanitizeSynthesisDetail('synthesis_citation_click', { search_id: S1, arm: 'button', citation_id: 99, article_id: 'a b', location: 'inline' }), { search_id: S1, arm: 'button', location: 'inline' })
+  assert.deepEqual(sanitizeSynthesisDetail('synthesis_e1_view', { search_id: S1, unit_id: U1, arm: 'auto', article_id: 'felinehypertension' }), { search_id: S1, unit_id: U1, arm: 'auto' }, 'a typed word is not an article id')
+  assert.equal(sanitizeSynthesisDetail('synthesis_e1_view', { article_id: 'pubmed-29708273' })?.article_id, 'pubmed-29708273')
+  assert.equal(sanitizeSynthesisDetail('synthesis_e1_view', { article_id: '694a7cbefaa7b8756b80f062' })?.article_id, '694a7cbefaa7b8756b80f062')
   assert.deepEqual(sanitizeSynthesisDetail('synthesis_engaged', { query: 'q' }), {})
   assert.equal(sanitizeSynthesisDetail('wall_shown', { view_count: 3 }), null)
+})
+
+test('event route names: synthesis_* only with a browser schema — server-only names and typos refused', () => {
+  for (const n of ['synthesis_seen', 'synthesis_e1_view', 'synthesis_client_error', 'wall_shown', 'signup_error']) assert.equal(isAcceptedSynthesisName(n), true, n)
+  for (const n of ['synthesis_attempt', 'synthesis_run', 'synthesis_blocked', 'synthesis_failed', 'synthesis_insufficient', 'synthesis_engaged', 'synthesis_seeen']) assert.equal(isAcceptedSynthesisName(n), false, n)
 })
 
 test('wilson / newcombe: textbook values', () => {
@@ -133,6 +145,37 @@ test('analyzeE1: first search per browser, view within 30 min with the same (sea
   assert.deepEqual([a.arms.button.units, a.arms.button.unitsWithView], [1, 0])
   assert.equal(a.enoughUnits, false)
   assert.equal(a.difference, null, 'below 10 browsers per arm: counts only')
+  assert.equal(a.arms.auto.share, null, 'no per-arm share below the threshold either')
+  assert.equal(a.arms.auto.interval, null)
+})
+
+test('analyzeE1: a view row recorded just before its enrollment row still counts; 10 vs 9 browsers → counts only', () => {
+  const t = (min: number) => new Date(Date.UTC(2027, 0, 10, 12, 0) + min * 60_000).toISOString()
+  const unit = (i: number) => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`
+  const search = (i: number) => `10000000-0000-4000-8000-${String(i).padStart(12, '0')}`
+  const eligible = [
+    ...Array.from({ length: 10 }, (_, i) => ({ created_at: t(1), detail: { search_id: search(i), unit_id: unit(i), arm: 'auto' } })),
+    ...Array.from({ length: 9 }, (_, i) => ({ created_at: t(1), detail: { search_id: search(100 + i), unit_id: unit(100 + i), arm: 'button' } })),
+  ]
+  const views = [{ created_at: t(0), detail: { search_id: search(0), unit_id: unit(0) } }]
+  const a = analyzeE1(eligible, views)
+  assert.equal(a.arms.auto.unitsWithView, 1)
+  assert.equal(a.enoughUnits, false)
+  assert.equal(a.arms.auto.share, null)
+  eligible.push({ created_at: t(2), detail: { search_id: search(200), unit_id: unit(200), arm: 'button' } })
+  const b = analyzeE1(eligible, views)
+  assert.equal(b.enoughUnits, true)
+  assert.equal(b.arms.auto.share, 0.1)
+  assert.ok(b.arms.button.interval && b.difference)
+})
+
+test('reminder: enrolled per arm = distinct well-formed searches, as the dashboard', async () => {
+  const reminder = (await import('../../.github/workflows/scripts/growth-daily-reminder.js')).default
+  const rows = [
+    { detail: { search_id: S1, unit_id: U1, arm: 'auto' } }, { detail: { search_id: S1, unit_id: U1, arm: 'auto' } },
+    { detail: { search_id: S2, unit_id: U2, arm: 'button' } }, { detail: { search_id: U2, arm: 'button' } }, { detail: null },
+  ]
+  assert.deepEqual(reminder.enrolledPerArm(rows), { auto: 1, button: 1 })
 })
 
 test('harm: distinct attempts; harmful once, even after a run; flag at ≥ 20 and > 25%', () => {
@@ -158,12 +201,14 @@ Object.defineProperty(g.navigator as object, 'webdriver', { value: false, config
 g.IntersectionObserver = class { observe() {} disconnect() {} unobserve() {} }
 
 let flags: Record<string, boolean> = {}
+let flagGate: Promise<void> = Promise.resolve()
 let generateBodies: Record<string, unknown>[] = []
 let events: { event_name: string; detail: Record<string, unknown> }[] = []
 let generateAnswers: (() => { status: number; body: unknown })[] = []
 const okSynthesis = () => ({ status: 200, body: { synthesis_html: 'Text [1]', articles: [{ citation_id: 1, id: 'art1', title: 'T', journal: 'J', year: 2026 }] } })
 g.fetch = async (url: string, init?: { body?: string }) => {
   let status = 200, body: unknown = {}
+  if (url.startsWith('/api/admin/feature-flags')) await flagGate
   if (url.startsWith('/api/admin/feature-flags')) body = { flags: Object.entries(flags).map(([flag_name, enabled]) => ({ flag_name, enabled })) }
   else if (url === '/api/synthesis/generate') {
     generateBodies.push(JSON.parse(init!.body!))
@@ -195,7 +240,7 @@ before(() => {
 beforeEach(() => {
   win.localStorage.clear(); win.sessionStorage.clear()
   flags = { topic_synthesis: true, synthesis_autorun: true }
-  generateBodies = []; events = []; generateAnswers = []; childSearchId = undefined
+  generateBodies = []; events = []; generateAnswers = []; childSearchId = undefined; flagGate = Promise.resolve()
 })
 
 const flush = async (ms = 0) => { await act(async () => { await new Promise(r => setTimeout(r, ms)) }) }
@@ -205,11 +250,11 @@ function Child() {
   return null
 }
 
-async function arrive(url: string, opts: { typed?: boolean; arm?: 'auto' | 'button' } = {}) {
+async function arrive(url: string, opts: { typed?: boolean; arm?: 'auto' | 'button'; from?: string; waitFlags?: boolean } = {}) {
   if (opts.arm) win.localStorage.setItem(E1_UNIT_KEY, JSON.stringify({ unit_id: U1, arm: opts.arm }))
   win.happyDOM.setURL(`https://vetree.app${url}`)
   const q = new URLSearchParams(url.slice(url.indexOf('?'))).get('search') ?? ''
-  if (opts.typed) markTypedSearch(win.sessionStorage, q, Date.now())
+  if (opts.typed) markTypedSearch(win.sessionStorage, q, opts.from ?? '/', Date.now())
   const el = document.createElement('div')
   document.body.appendChild(el)
   const root = createRoot(el)
@@ -326,4 +371,59 @@ test('rendered: the article page reports one e1 view with this browser\'s unit a
   win.localStorage.clear()
   await show(`/article/art1?e1=${S1}`)   // a link opened in another browser: no unit, nothing reported
   assert.equal(events.length, 0)
+})
+
+test('rendered: the same search submitted again on its own page, then reloaded — never enrolled', async () => {
+  const url = '/?search=feline%20hypertension'
+  const { root } = await arrive(url, { typed: true, arm: 'auto', from: url })
+  assert.equal(events.filter(e => e.event_name === 'synthesis_eligible').length, 0)
+  assert.equal(childSearchId, null)
+  await act(async () => { root.unmount() })
+})
+
+test('rendered: results are tagged before the flags arrive; eligible is sent once they confirm', async () => {
+  let release!: () => void
+  flagGate = new Promise(r => { release = r })
+  const { root } = await arrive('/?search=canine%20diabetes', { typed: true, arm: 'button' })
+  const early = childSearchId
+  assert.ok(early, 'links tagged while the flag read is still pending')
+  assert.equal(events.filter(e => e.event_name === 'synthesis_eligible').length, 0)
+  await act(async () => { release() })
+  await flush(); await flush()
+  const eligible = events.filter(e => e.event_name === 'synthesis_eligible')
+  assert.equal(eligible.length, 1)
+  assert.equal(eligible[0].detail.search_id, early)
+  assert.equal(childSearchId, early)
+  await act(async () => { root.unmount() })
+})
+
+test('rendered: paused once the flags arrive → the provisional tag is dropped and nothing is enrolled', async () => {
+  let release!: () => void
+  flagGate = new Promise(r => { release = r })
+  flags.synthesis_autorun = false
+  const { root } = await arrive('/?search=canine%20diabetes', { typed: true, arm: 'auto' })
+  assert.ok(childSearchId)
+  await act(async () => { release() })
+  await flush(); await flush()
+  assert.equal(childSearchId, null)
+  assert.equal(events.filter(e => e.event_name === 'synthesis_eligible').length, 0)
+  assert.equal(generateBodies.length, 0)
+  await act(async () => { root.unmount() })
+})
+
+test('rendered: a gateway error is reported with its attempt id; a cost-control refusal is not; Try again is a click', async () => {
+  generateAnswers = [() => ({ status: 504, body: {} })]
+  const { el, root } = await arrive('/?search=tplo%20complications', { typed: true, arm: 'auto' })
+  const errs = events.filter(e => e.event_name === 'synthesis_client_error')
+  assert.equal(errs.length, 1)
+  assert.equal(errs[0].detail.attempt_id, generateBodies[0].attempt_id)
+  generateAnswers = [() => ({ status: 429, body: { error: 'Too many', retryable: false } })]
+  const retry = [...el.querySelectorAll('button')].find((b: any) => b.textContent === 'Try again') as unknown as { click(): void }
+  await act(async () => { retry.click() })
+  await flush(); await flush()
+  assert.equal(generateBodies.length, 2)
+  assert.equal(generateBodies[1].trigger, 'click')
+  assert.notEqual(generateBodies[1].attempt_id, generateBodies[0].attempt_id)
+  assert.equal(events.filter(e => e.event_name === 'synthesis_client_error').length, 1, 'the refusal is recorded by the route, not as harm')
+  await act(async () => { root.unmount() })
 })

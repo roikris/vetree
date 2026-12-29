@@ -6,7 +6,8 @@ import { SynthesisPanel } from './SynthesisPanel'
 import { useFeatureFlags, isFeatureEnabled } from '@/lib/hooks/useFeatureFlags'
 import { searchVia } from '@/lib/search/chips'
 import { e1Phase } from '@/lib/synthesis/experiment'
-import { consumeTypedSearch, decideArrival, ensureUnit, readUnit, type E1Search, type SynthesisTrigger } from '@/lib/synthesis/e1'
+import { consumeTypedSearch, currentAddress, decideArrival, ensureUnit, readUnit, type E1Search, type E1Unit, type SynthesisTrigger } from '@/lib/synthesis/e1'
+import { newUuid } from '@/lib/utils/uuid'
 import { E1SearchContext } from '@/lib/synthesis/e1Context'
 import { sendSynthesisEvent } from '@/lib/synthesis/sendEvent'
 
@@ -39,31 +40,48 @@ function SynthesisArrival({ searchQuery, children, isLoggedIn, view, unfiltered 
   const synthesisPanelRef = useRef<HTMLDivElement>(null)
   const decidedRef = useRef(false)
   const seenSentRef = useRef(false)
-  const [searchId] = useState(() => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : ''))
+  const [searchId] = useState(() => newUuid())
+  // Set on mount, before the flags are read: whether this arrival is a typed search, and the provisional enrollment
+  // (unit + search id). Result links are tagged from then on, so an early "open in new tab" is still attributable;
+  // synthesis_eligible is sent only once the flags confirm (not paused) — a tagged view without it counts for nothing.
+  const typedRef = useRef<{ typed: boolean; unit: E1Unit | null } | null>(null)
+  const [provisional, setProvisional] = useState<E1Search | null>(null)
   // The arrival's decision (null until the flags are in) and whether the panel is open, with its trigger
   const [arrival, setArrival] = useState<{ canSynthesize: boolean; e1: E1Search | null; arm: E1Search['arm'] | null } | null>(null)
   const [open, setOpen] = useState<SynthesisTrigger | null>(null)
-  const e1 = arrival?.e1 ?? null
+  const e1 = arrival ? arrival.e1 : provisional
+  const automated = typeof navigator !== 'undefined' && navigator.webdriver === true
+
+  useEffect(() => {
+    if (typedRef.current) return
+    // Every arrival consumes (removes) the typed-search marker, chips included, so it can never enroll a later one
+    const consumed = consumeTypedSearch(safeStorage('sessionStorage'), searchQuery, currentAddress(window.location))
+    const typed = consumed && !chip && !explicit
+    const local = safeStorage('localStorage')
+    const enrollable = typed && unfiltered && !automated && e1Phase(new Date()) === 'running'
+    const unit = enrollable ? ensureUnit(local) : readUnit(local)
+    typedRef.current = { typed, unit }
+    if (enrollable && unit) {
+      // Reads browser storage, so it can only happen after mount
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setProvisional({ search_id: searchId, unit_id: unit.unit_id, arm: unit.arm })
+    }
+  }, [searchQuery, chip, explicit, unfiltered, automated, searchId])
 
   // Decide once, when the flags are in. Automated browsers (Playwright smoke, CI) never auto-run: they would spend a
   // Claude call and count as runs (139 of September 2026's 304 runs were CI smoke).
   useEffect(() => {
-    if (loading || decidedRef.current) return
+    if (loading || decidedRef.current || !typedRef.current) return
     decidedRef.current = true
-    const automated = typeof navigator !== 'undefined' && navigator.webdriver === true
     const inWindow = e1Phase(new Date()) === 'running'
-    // The typed-search marker is consumed (removed) here whatever happens next, so it can never enroll a later arrival
-    const typed = !chip && !explicit && consumeTypedSearch(safeStorage('sessionStorage'), searchQuery)
-    const local = safeStorage('localStorage')
-    const willEnroll = inWindow && typed && unfiltered && !automated
-    const unit = willEnroll ? ensureUnit(local) : readUnit(local)
+    const { typed, unit } = typedRef.current
     const d = decideArrival({
       query: searchQuery,
       synthesisOn: isFeatureEnabled(flags, 'topic_synthesis'),
       autorunOn: isFeatureEnabled(flags, 'synthesis_autorun'),
       automated, chip, explicit, inWindow, typed, unfiltered, unit,
     })
-    const enrolled = d.enroll && unit && searchId ? { search_id: searchId, unit_id: unit.unit_id, arm: unit.arm } : null
+    const enrolled = d.enroll && unit ? { search_id: searchId, unit_id: unit.unit_id, arm: unit.arm } : null
     if (enrolled) sendSynthesisEvent('synthesis_eligible', enrolled)
     // The decision reads browser storage and the just-fetched flags, so it can only be made here, once per arrival
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -78,7 +96,7 @@ function SynthesisArrival({ searchQuery, children, isLoggedIn, view, unfiltered 
       window.history.replaceState(null, '', qs ? `/?${qs}` : '/')
       setTimeout(() => synthesisPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 600)
     }
-  }, [loading, flags, chip, explicit, searchQuery, unfiltered, searchId])
+  }, [loading, flags, chip, explicit, searchQuery, unfiltered, searchId, automated, provisional])
 
   // synthesis_seen (replaces synthesis_engaged): a displayed synthesis whose first lines stayed on screen ≥ 5 s —
   // once per search (SynthesisPanel decides; the panel's sessionStorage replay counts too: the reader saw it).

@@ -8,7 +8,7 @@ import { buildSearchParams } from '@/lib/utils/searchParams'
 import { defaultQuickFilterFor } from '@/lib/utils/species'
 import { defaultSortFor } from '@/lib/utils/sort'
 import { resetSearchLogDedup } from '@/components/search/ProgressiveResults'
-import { markTypedSearch } from '@/lib/synthesis/e1'
+import { currentAddress, markTypedSearch } from '@/lib/synthesis/e1'
 import { useAuth } from '@/lib/hooks/useAuth'
 import { useAdmin } from '@/lib/hooks/useAdmin'
 import { VETERINARY_LABELS } from '@/lib/constants/labels'
@@ -180,7 +180,7 @@ export function SearchControls({
 
   const handleSearchSubmit = () => {
     // E1: a typed search (Enter / the arrow) — the results page enrolls it (lib/synthesis/e1.ts)
-    try { markTypedSearch(window.sessionStorage, searchQuery) } catch { /* storage unavailable */ }
+    try { markTypedSearch(window.sessionStorage, searchQuery, currentAddress(window.location)) } catch { /* storage unavailable */ }
     updateFilters(cleared(searchQuery))
   }
 

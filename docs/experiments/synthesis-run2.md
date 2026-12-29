@@ -91,12 +91,15 @@ run only if a pilot week recruits 15+ vets). **Roi chose E1 (2026-12-29).**
 - **Enrollment:** a search is enrolled only when it starts at a typed submission (the search box, or the landing page's
   form) that leaves a one-use marker, consumed within 60 seconds by the results page. The search must have no filter
   beyond its default species and be 3–200 characters, with the synthesis feature on, auto-run not paused, and E1
-  running. Chip links, direct URLs, reloads, back / forward and filter clicks never enroll. Each enrolled search logs
-  `synthesis_eligible {search_id, unit_id, arm}`.
+  running. The marker also records the address it was set on, so submitting the search already on screen (no
+  navigation) never enrolls a later reload. Chip links, direct URLs, reloads, back / forward and filter clicks never
+  enroll. The result links are tagged as soon as the page mounts. `synthesis_eligible {search_id, unit_id, arm}` is
+  sent once the fresh flag read confirms auto-run is not paused; if it is paused, the tag is dropped.
 - **Outcome attribution:** the enrolled search's result links and synthesis citations render
   `/article/<id>?e1=<search_id>`. The article page reports `synthesis_e1_view {search_id, unit_id, arm, article_id}`
   with its own unit and removes the parameter. Views are joined to enrollments on (search_id, unit_id) within 30
-  minutes, and each enrollment is counted once. Ordinary clicks, "open in new tab" and middle clicks all work, because
+  minutes, and each enrollment is counted once. A view recorded slightly before its enrollment row still counts: both
+  are fire-and-forget writes, and a tagged view can only follow the search. Ordinary clicks, "open in new tab" and middle clicks all work, because
   the id is in the link itself.
 - **Primary estimand:** among browsers, using each browser's first enrolled search, the share with the outcome, auto
   minus button. Reported with Wilson intervals per arm and Newcombe's interval for the difference. Secondary

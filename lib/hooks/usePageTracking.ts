@@ -1,5 +1,6 @@
 'use client'
 
+import { newUuid } from '@/lib/utils/uuid'
 import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { useAdmin } from '@/lib/hooks/useAdmin'
@@ -16,15 +17,8 @@ function getSessionId(): string {
   return sessionId
 }
 
-function newId(): string {
-  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
-  // RFC 4122 v4 from getRandomValues (older browsers without randomUUID)
-  const b = crypto.getRandomValues(new Uint8Array(16))
-  b[6] = (b[6] & 0x0f) | 0x40
-  b[8] = (b[8] & 0x3f) | 0x80
-  const h = Array.from(b, x => x.toString(16).padStart(2, '0')).join('')
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
-}
+// RFC 4122 v4, with a getRandomValues fallback for older browsers without randomUUID
+const newId = newUuid
 
 // One page_views row per view (analytics-001). The view's id is made here, before anything is sent, so the load
 // and every duration update name the same row — the server never inserts a second row for a duration. Duration =

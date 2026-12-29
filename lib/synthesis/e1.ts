@@ -13,13 +13,16 @@
  * - Arm per browser (unit_id + arm in localStorage), drawn 50/50 once.
  */
 
+import { newUuid } from '@/lib/utils/uuid'
+
 export type E1Arm = 'auto' | 'button'
 export type SynthesisTrigger = 'auto' | 'click' | 'explicit'
 export type E1Unit = { unit_id: string; arm: E1Arm }
 export type E1Search = { search_id: string; unit_id: string; arm: E1Arm }
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-export const ARTICLE_ID_RE = /^[A-Za-z0-9_-]{1,64}$/
+// Every article id in production (2026-12-29, 21,989 rows): 24 hex characters, or pubmed-<PMID>
+export const ARTICLE_ID_RE = /^(?:[0-9a-f]{24}|pubmed-[0-9]{1,12})$/
 export const E1_UNIT_KEY = 'vetree_synthesis_e1'
 export const E1_PENDING_KEY = 'vetree_synthesis_e1_pending'
 export const E1_PENDING_MAX_MS = 60_000
@@ -47,7 +50,7 @@ export function readUnit(storage: StorageLike | null | undefined): E1Unit | null
 /** This browser's unit, drawn once (50/50) and kept. null when storage is unavailable — such a browser is not enrolled. */
 export function ensureUnit(
   storage: StorageLike | null | undefined,
-  newId: () => string = () => crypto.randomUUID(),
+  newId: () => string = newUuid,
   coin: () => number = () => crypto.getRandomValues(new Uint8Array(1))[0] & 1,
 ): E1Unit | null {
   if (!storage) return null
@@ -62,29 +65,38 @@ export function ensureUnit(
   }
 }
 
-/** Called by the typed-submission paths just before they navigate */
-export function markTypedSearch(storage: StorageLike | null | undefined, query: string, now = Date.now()): void {
+/**
+ * Called by the typed-submission paths just before they navigate. `from` = the address being left (path + query):
+ * a submission that does not change the address (the same search again) starts no new results page, and its marker
+ * must not be picked up by a later reload of that same address.
+ */
+export function markTypedSearch(storage: StorageLike | null | undefined, query: string, from: string, now = Date.now()): void {
   const q = query.trim()
   if (!q) return
-  try { storage?.setItem(E1_PENDING_KEY, JSON.stringify({ query: q, at: now })) } catch { /* unavailable */ }
+  try { storage?.setItem(E1_PENDING_KEY, JSON.stringify({ query: q, from, at: now })) } catch { /* unavailable */ }
 }
 
 /**
- * True once for the search the reader just typed: the marker names this query and is at most 60 s old. The marker is
- * removed whatever the answer, so a reload, back / forward or a later link to the same text never counts as typed.
+ * True once for the search the reader just typed: the marker names this query, was set on a different address than
+ * this one (a real navigation happened), and is at most 60 s old. Every results page consumes the marker on arrival
+ * (chips included), whatever the answer — so a reload, back / forward or a later link never counts as typed.
  */
-export function consumeTypedSearch(storage: StorageLike | null | undefined, query: string, now = Date.now()): boolean {
+export function consumeTypedSearch(storage: StorageLike | null | undefined, query: string, here: string, now = Date.now()): boolean {
   try {
     const raw = storage?.getItem(E1_PENDING_KEY)
     if (!raw) return false
     storage?.removeItem(E1_PENDING_KEY)
     const v = JSON.parse(raw)
     const age = now - Number(v?.at)
-    return typeof v?.query === 'string' && v.query === query.trim() && age >= 0 && age <= E1_PENDING_MAX_MS
+    return typeof v?.query === 'string' && v.query === query.trim() && typeof v?.from === 'string' && v.from !== here &&
+      age >= 0 && age <= E1_PENDING_MAX_MS
   } catch {
     return false
   }
 }
+
+/** path + query of the current address — the form markTypedSearch / consumeTypedSearch compare */
+export const currentAddress = (loc: { pathname: string; search: string }) => `${loc.pathname}${loc.search}`
 
 export type ArrivalInput = {
   query: string
@@ -210,8 +222,11 @@ export type E1Analysis = {
 
 /**
  * eligible: synthesis_eligible rows {search_id, unit_id, arm}; views: synthesis_e1_view rows {search_id, unit_id}.
- * An enrolled search has the outcome when a view with the same (search_id, unit_id) arrived within 30 minutes of its
- * enrollment — counted once, however many views or devices. Duplicate eligible rows for a search_id count once.
+ * An enrolled search has the outcome when a view with the same (search_id, unit_id) was recorded no later than 30
+ * minutes after its enrollment — counted once, however many views or devices. No lower bound: a tagged view can only
+ * follow the search on screen, and both writes are fire-and-forget, so the view's row may land first. Duplicate
+ * eligible rows for a search_id count once. Below E1_MIN_UNITS browsers in either arm, shares and intervals are not
+ * given (counts only).
  */
 export function analyzeE1(eligible: E1EventRow[], views: E1EventRow[]): E1Analysis {
   const viewTimes = new Map<string, number[]>()
@@ -228,7 +243,7 @@ export function analyzeE1(eligible: E1EventRow[], views: E1EventRow[]): E1Analys
     searches.set(s, { unit: u, arm, t: Date.parse(e.created_at) })
   }
   const hasView = (searchId: string, s: { unit: string; t: number }) =>
-    (viewTimes.get(`${searchId}|${s.unit}`) ?? []).some(t => t >= s.t && t - s.t <= E1_OUTCOME_MS)
+    (viewTimes.get(`${searchId}|${s.unit}`) ?? []).some(t => t - s.t <= E1_OUTCOME_MS)
 
   const empty = (): ArmStats => ({ units: 0, unitsWithView: 0, share: null, interval: null, searches: 0, searchesWithView: 0 })
   const arms: Record<E1Arm, ArmStats> = { auto: empty(), button: empty() }
@@ -244,11 +259,13 @@ export function analyzeE1(eligible: E1EventRow[], views: E1EventRow[]): E1Analys
       if (viewed) a.unitsWithView++
     }
   }
-  for (const a of Object.values(arms)) {
-    a.share = a.units ? a.unitsWithView / a.units : null
-    a.interval = wilson(a.unitsWithView, a.units)
-  }
   const enoughUnits = arms.auto.units >= E1_MIN_UNITS && arms.button.units >= E1_MIN_UNITS
+  if (enoughUnits) {
+    for (const a of Object.values(arms)) {
+      a.share = a.unitsWithView / a.units
+      a.interval = wilson(a.unitsWithView, a.units)
+    }
+  }
   return {
     arms,
     difference: enoughUnits ? newcombeDiff(arms.auto.unitsWithView, arms.auto.units, arms.button.unitsWithView, arms.button.units) : null,

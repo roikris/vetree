@@ -40,6 +40,19 @@ function phase(now) {
   return 'running'
 }
 
+/** Distinct enrolled searches per arm from synthesis_eligible rows ({detail}) — the dashboard's rule (lib/synthesis/e1.ts) */
+function enrolledPerArm(rows) {
+  const arms = new Map()
+  for (const r of rows) {
+    const d = r.detail || {}
+    if (!UUID_RE.test(d.search_id || '') || !UUID_RE.test(d.unit_id || '') || (d.arm !== 'auto' && d.arm !== 'button')) continue
+    if (!arms.has(d.search_id)) arms.set(d.search_id, d.arm)
+  }
+  const out = { auto: 0, button: 0 }
+  for (const arm of arms.values()) out[arm]++
+  return out
+}
+
 /**
  * The Slack text. enrolled: { auto, button } human typed searches enrolled so far (null when the count failed — never
  * shown as zero); paused: the synthesis_autorun flag is off (null = unknown); now: the send time.
@@ -111,26 +124,30 @@ async function sendDailyReminder() {
     const testUserId = await resolveTestUserId(supabase, process.env)
 
     // Enrolled typed searches per arm, as /admin/campaign counts them (humans: no crawler, not admin / test, signed in
-    // or not a likely-automated signed-out visitor)
-    const countArm = arm => supabase.from('analytics_events')
-      .select('id', { count: 'exact', head: true })
-      .eq('event_name', 'synthesis_eligible')
-      .eq('detail->>arm', arm)
-      .is('bot_name', null)
-      .or(excludedUsersOrFilter(testUserId))
-      .or('traffic_class.is.null,user_id.not.is.null')
-      .gte('created_at', `${E1_START}T00:00:00Z`)
-      .lt('created_at', new Date(utcMidnight(E1_END) + DAY_MS).toISOString())
-    const [autoRes, buttonRes, flagRes] = await Promise.all([
-      countArm('auto'), countArm('button'),
-      supabase.from('feature_flags').select('enabled').eq('flag_name', 'synthesis_autorun').maybeSingle(),
-    ])
-    const countError = autoRes.error || buttonRes.error
+    // or not a likely-automated signed-out visitor; each search once, well-formed rows only)
+    let countError = null
+    const rows = []
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supabase.from('analytics_events')
+        .select('detail')
+        .eq('event_name', 'synthesis_eligible')
+        .is('bot_name', null)
+        .or(excludedUsersOrFilter(testUserId))
+        .or('traffic_class.is.null,user_id.not.is.null')
+        .gte('created_at', `${E1_START}T00:00:00Z`)
+        .lt('created_at', new Date(utcMidnight(E1_END) + DAY_MS).toISOString())
+        .order('created_at', { ascending: true }).order('id', { ascending: true })
+        .range(from, from + 999)
+      if (error) { countError = error; break }
+      rows.push(...(data || []))
+      if (!data || data.length < 1000) break
+    }
+    const flagRes = await supabase.from('feature_flags').select('enabled').eq('flag_name', 'synthesis_autorun').maybeSingle()
     if (countError) console.error('E1 enrollment count failed:', countError.message)
     if (flagRes.error) console.error('synthesis_autorun read failed:', flagRes.error.message)
 
     const { msg, day, state } = buildMessage({
-      enrolled: countError ? null : { auto: autoRes.count ?? 0, button: buttonRes.count ?? 0 },
+      enrolled: countError ? null : enrolledPerArm(rows),
       paused: flagRes.error ? null : flagRes.data?.enabled !== true,
       now: new Date(),
       testUserExcluded: Boolean(testUserId),
@@ -152,6 +169,6 @@ async function sendDailyReminder() {
   }
 }
 
-module.exports = { E1_START, E1_END, E1_TOTAL_DAYS, dayNumber, phase, buildMessage, excludedUsersOrFilter, resolveTestUserId }
+module.exports = { E1_START, E1_END, E1_TOTAL_DAYS, dayNumber, phase, buildMessage, enrolledPerArm, excludedUsersOrFilter, resolveTestUserId }
 
 if (require.main === module) sendDailyReminder()
