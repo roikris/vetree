@@ -1464,3 +1464,22 @@ Newest at the bottom. The same entries (latest few) appear in primer.md → Rece
 - Lesson: a fresh high advisory can land between weekly scans (12-17 clean, 12-24 high) — a lockfile-only update within the
   parent's range was enough; check release date + publisher before taking the newest version.
 - Next best step: confirm Thursday 12-31's security scan is clean; then the moderate npm audit triage or eslint-config-next 16.4.x.
+
+### Session 20261229-1250-claude-0b0d · 2026-12-29 · Claude Code · backlog (Duet report check + synthesis run 2 conclusion)
+- Goal: Roi — check Duet's 2026-12-29 report; conclude the synthesis auto-run experiment with separate Claude and Codex reviews,
+  a discussion round, 3 operational suggestions and 1–2 follow-up experiments.
+- Completed: Duet report — no accounts created 2026-12-28 (auth.users empty since 12-27); the "Google signups" were
+  signup_step_completed method=google = button clicks; the "stuck on 6 characters" visitor = one scripted DE Linux Chrome 159
+  IP (12 views in 45 s, errors 1–2 s after load). Traffic jump 12-26..28 = likely fleet (12-26: 125 views / 120 IPs, 64
+  internal-referrer first views) → analytics-006. Synthesis run 2 (09-29 → 12-27): inconclusive on value, cheap to run;
+  11/12 engaged = chip crawlers, 1 real engaged reader, 0 votes, 0 article opens after; KPIs moved with fleets + posting.
+  Reviews: Claude subagent (server events untagged, 0/174) + Codex (inline citations not clickable, SynthesisPanel.tsx:330);
+  discussion round converged on 3 suggestions; E1 (in-product, descriptive 26 weeks) vs E2 (recruited vets) — Roi chose E1.
+- Start state: main eb2e3bf; lock free.
+- Verification: read-only production SELECTs only; no writes, no paid calls.
+- Review: findings reviewed by a Claude subagent and Codex (high, read-only) independently + one discussion round each.
+- Commits / PR: none (state only: synthesis-001 + analytics-006 added).
+- Pending Roi approvals: compute upgrade (purchase); Admin digest dry run (sec-005); growth-007 panel look.
+- Known risks / unresolved: Duet reads button clicks as signups — its report needs auth.users, not signup events.
+- Lesson: an "engaged" sensor that fires on visibility counts crawlers; check who the events come from before reading a rate.
+- Next best step: synthesis-001 (Roi 2026-12-29 "yes … go with E1"), then analytics-006.
