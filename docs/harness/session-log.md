@@ -1483,3 +1483,7 @@ Newest at the bottom. The same entries (latest few) appear in primer.md → Rece
 - Known risks / unresolved: Duet reads button clicks as signups — its report needs auth.users, not signup events.
 - Lesson: an "engaged" sensor that fires on visibility counts crawlers; check who the events come from before reading a rate.
 - Next best step: synthesis-001 (Roi 2026-12-29 "yes … go with E1"), then analytics-006.
+
+### Session 20261229-1250-claude-0b0d · 2026-12-29 · Claude Code · backlog (handoff addendum)
+- The entry above was committed by hand before `unlock` (which publishes state itself); this addendum lets unlock append.
+  Lesson: leave the state edits uncommitted and let `init.sh unlock` publish them. Next: lock synthesis-001.
