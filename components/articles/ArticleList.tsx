@@ -18,9 +18,11 @@ type ArticleListProps = {
   orderLabel?: string
   /** Search results: rendered under the heading, e.g. the Best match | Newest toggle */
   headerExtra?: ReactNode
+  /** E1 (synthesis-001): the enrolled search these results belong to — their links carry it (not the Grove view's) */
+  e1SearchId?: string
 }
 
-export function ArticleList({ articles, searchQuery, view = 'stream', totalCount, newThisWeek, countLine, orderLabel, headerExtra }: ArticleListProps) {
+export function ArticleList({ articles, searchQuery, view = 'stream', totalCount, newThisWeek, countLine, orderLabel, headerExtra, e1SearchId }: ArticleListProps) {
   if (view === 'grove') {
     return <GroveView />
   }
@@ -97,7 +99,7 @@ export function ArticleList({ articles, searchQuery, view = 'stream', totalCount
 
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           {articles.map(article => (
-            <StreamRow key={article.id} article={article} />
+            <StreamRow key={article.id} article={article} e1SearchId={e1SearchId} />
           ))}
         </div>
       </div>
@@ -140,7 +142,7 @@ export function ArticleList({ articles, searchQuery, view = 'stream', totalCount
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
         {articles.map(article => (
-          <ArticleCard key={article.id} article={article} />
+          <ArticleCard key={article.id} article={article} e1SearchId={e1SearchId} />
         ))}
       </div>
     </div>

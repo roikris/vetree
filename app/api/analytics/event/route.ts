@@ -5,6 +5,7 @@ import { hashIP } from '@/lib/ipHash'
 import { trafficClassFor } from '@/lib/analytics/staleBrowser'
 import { detectBotName } from '@/lib/bot-detection'
 import { analyticsRecordingEnabled, isQATraffic } from '@/lib/analytics/recording'
+import { sanitizeSynthesisDetail, isAcceptedSynthesisName } from '@/lib/analytics/synthesisDetail'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -18,6 +19,11 @@ export async function POST(request: NextRequest) {
     const { event_name, article_id, detail } = body
 
     if (!event_name || typeof event_name !== 'string') {
+      return NextResponse.json({ success: false })
+    }
+    // synthesis_* names: only those with a browser schema (lib/analytics/synthesisDetail.ts). Attempts, runs and
+    // failures are written by the generate route only (they feed the E1 harm stop); a typo never stores raw detail.
+    if (!isAcceptedSynthesisName(event_name)) {
       return NextResponse.json({ success: false })
     }
 
@@ -51,8 +57,10 @@ export async function POST(request: NextRequest) {
     const ipHash = hashIP(ip)
     const botName = detectBotName(userAgent)
 
+    // Synthesis events keep only their schema's fields (synthesis-001) — never query text or other free input
+    const synthesisDetail = sanitizeSynthesisDetail(event_name, detail)
     const mergedDetail = {
-      ...(detail && typeof detail === 'object' ? detail : {}),
+      ...(synthesisDetail ?? (detail && typeof detail === 'object' ? detail : {})),
       device,
       ip_hash: ipHash,
     }

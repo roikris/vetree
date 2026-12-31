@@ -3,6 +3,7 @@ import { runSearchBatch } from '@/lib/search/progressive'
 import { ProgressiveResults } from '@/components/search/ProgressiveResults'
 import { SynthesisWrapper } from '@/components/synthesis/SynthesisWrapper'
 import { DisclaimerBanner } from '@/components/ui/DisclaimerBanner'
+import { isUnfilteredSearch } from '@/lib/search/unfiltered'
 
 type Props = {
   filters: ParsedFilters
@@ -35,7 +36,7 @@ export async function SearchResults({ filters, isLoggedIn, newThisWeek }: Props)
       <div style={{ maxWidth: filters.view === 'list' ? 844 : 704, margin: '0 auto', padding: '0 32px' }}>
         <DisclaimerBanner />
       </div>
-      <SynthesisWrapper searchQuery={filters.search} isLoggedIn={isLoggedIn} view={filters.view}>
+      <SynthesisWrapper searchQuery={filters.search} isLoggedIn={isLoggedIn} view={filters.view} unfiltered={isUnfilteredSearch(filters)}>
         <ProgressiveResults
           filters={filters}
           initialArticles={result.articles}

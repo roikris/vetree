@@ -8,6 +8,7 @@ import { buildSearchParams } from '@/lib/utils/searchParams'
 import { defaultQuickFilterFor } from '@/lib/utils/species'
 import { defaultSortFor } from '@/lib/utils/sort'
 import { resetSearchLogDedup } from '@/components/search/ProgressiveResults'
+import { currentAddress, markTypedSearch, E1_PENDING_KEY } from '@/lib/synthesis/e1'
 import { useAuth } from '@/lib/hooks/useAuth'
 import { useAdmin } from '@/lib/hooks/useAdmin'
 import { VETERINARY_LABELS } from '@/lib/constants/labels'
@@ -178,6 +179,17 @@ export function SearchControls({
   })
 
   const handleSearchSubmit = () => {
+    // E1: a typed search (Enter) — the results page enrolls it (lib/synthesis/e1.ts). Enter on the search already shown
+    // starts no new search: clear any marker instead, so a later view switch or remount cannot pick it up.
+    try {
+      const shown = (new URLSearchParams(window.location.search).get('search') || '').trim()
+      if (shown && shown === searchQuery.trim()) window.sessionStorage.removeItem(E1_PENDING_KEY)
+      else {
+        // the address updateFilters will push (same construction), so only arriving there counts as this search
+        const to = `/?${buildSearchParams({ ...filtersRef.current, ...cleared(searchQuery), page: 1 })}`
+        markTypedSearch(window.sessionStorage, searchQuery, currentAddress(window.location), true, Date.now(), to)
+      }
+    } catch { /* storage unavailable */ }
     updateFilters(cleared(searchQuery))
   }
 

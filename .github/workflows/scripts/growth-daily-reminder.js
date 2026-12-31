@@ -1,18 +1,11 @@
-// Daily Slack message for the synthesis auto-run experiment (run 2) — the Campaign page's numbers.
-// Same window, baseline and day counter as app/admin/campaign/page.tsx + lib/synthesis/experiment.ts
-// (plain Node can't import the TypeScript; tests/unit/experiment.test.ts keeps them in step).
-// Run 1 (2026-06-20 → 2026-09-28) is not comparable; this script still counted from it until
-// admin-002 ("Day 117/90").
+// Daily Slack message for synthesis experiment E1 (synthesis-001) — auto-run vs button on typed searches.
+// Same window and day counter as lib/synthesis/experiment.ts (plain Node can't import the TypeScript;
+// tests/unit/experiment.test.ts keeps them in step). Run 2 (2026-09-29 → 2026-12-27) ended; its snapshot traffic
+// lights are retired (docs/experiments/synthesis-run2.md) — this reports E1's own counts, humans only.
 
-const KICKOFF_DATE = '2026-09-29'
-const END_DATE = '2026-12-27'  // day 90, inclusive
-const TOTAL_DAYS = 90
-// The pre-experiment month (no auto-run), as the Campaign page — not "everything before kickoff"
-const BASELINE_START = '2026-05-21'
-const BASELINE_END = '2026-06-19'
-// Snapshot metrics are rolling windows (7-day counts; 30-day MAU): until kickoff + 30 days they
-// still contain days from before run 2
-const WARMUP_DAYS = 30
+const E1_START = '2027-01-01'
+const E1_END = '2027-07-01'  // day 182, inclusive
+const E1_TOTAL_DAYS = 182
 // Excluded accounts, as lib/analytics-excluded-ids.ts: the admin, plus the smoke-test account
 // (TEST_USER_ID, or found from TEST_USER_EMAIL) — its ordinary production visits are recorded like anyone's
 const ADMIN_USER_ID = '90cb8294-b593-4144-a9f5-23ca52dd5e35'
@@ -33,113 +26,63 @@ function excludedUsersOrFilter(testUserId) {
 const DAY_MS = 24 * 60 * 60 * 1000
 const utcMidnight = date => Date.parse(`${date}T00:00:00Z`)
 
-/** The experiment day (1–90) of a YYYY-MM-DD date (UTC), clamped */
+/** The E1 day (1–182) of a YYYY-MM-DD date (UTC), clamped */
 function dayNumber(date) {
-  const days = Math.floor((utcMidnight(date) - utcMidnight(KICKOFF_DATE)) / DAY_MS)
-  return Math.min(TOTAL_DAYS, Math.max(1, days + 1))
+  const days = Math.floor((utcMidnight(date) - utcMidnight(E1_START)) / DAY_MS)
+  return Math.min(E1_TOTAL_DAYS, Math.max(1, days + 1))
 }
 
-/** 'before' | 'running' | 'ended' at an instant — ended from END_DATE + 1 day 00:00 UTC */
+/** 'before' | 'running' | 'ended' at an instant — running from E1_START, ended from E1_END + 1 day 00:00 UTC */
 function phase(now) {
   const t = now.getTime()
-  if (t < utcMidnight(KICKOFF_DATE)) return 'before'
-  if (t >= utcMidnight(END_DATE) + DAY_MS) return 'ended'
+  if (t < utcMidnight(E1_START)) return 'before'
+  if (t >= utcMidnight(E1_END) + DAY_MS) return 'ended'
   return 'running'
 }
 
-function avg(rows, key) {
-  const vals = rows.map(r => r[key]).filter(v => v != null && !isNaN(v))
-  return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0
-}
-
-function fmtSec(v) {
-  if (!v) return '—'
-  if (v < 60) return `${Math.round(v)}s`
-  return `${Math.floor(v / 60)}m ${Math.round(v % 60)}s`
-}
-
-function delta(current, baseline) {
-  if (!baseline || baseline === 0) return null
-  return ((current - baseline) / baseline) * 100
-}
-
-function fmtDelta(pct) {
-  if (pct === null) return '—'
-  const sign = pct >= 0 ? '+' : ''
-  return `${sign}${pct.toFixed(1)}%`
-}
-
-function verdictEmoji(pct) {
-  if (pct === null) return '🆕'
-  if (pct >= 15) return '🟢'
-  if (pct < -5) return '🔴'
-  return '🟡'
+/** Distinct enrolled searches per arm from synthesis_eligible rows ({detail}) — the dashboard's rule (lib/synthesis/e1.ts) */
+function enrolledPerArm(rows) {
+  const arms = new Map()
+  const withdrawn = new Set(rows.filter(r => r.event_name === 'synthesis_unenrolled').map(r => (r.detail || {}).search_id))
+  for (const r of rows) {
+    if (r.event_name === 'synthesis_unenrolled' || withdrawn.has((r.detail || {}).search_id)) continue
+    const d = r.detail || {}
+    if (!UUID_RE.test(d.search_id || '') || !UUID_RE.test(d.unit_id || '') || (d.arm !== 'auto' && d.arm !== 'button')) continue
+    if (!arms.has(d.search_id)) arms.set(d.search_id, d.arm)
+  }
+  const out = { auto: 0, button: 0 }
+  for (const arm of arms.values()) out[arm]++
+  return out
 }
 
 /**
- * The Slack text. rows: snapshots from BASELINE_START on, ascending; engagedTotal: run-2 human
- * synthesis_engaged events (null when the count failed — never shown as zero); now: the send time.
+ * The Slack text. enrolled: { auto, button } human typed searches enrolled so far (null when the count failed — never
+ * shown as zero); paused: the synthesis_autorun flag is off (null = unknown); now: the send time.
  */
-function buildMessage({ rows, engagedTotal, now, testUserExcluded = true }) {
-  const baselineRows = rows.filter(r => r.date >= BASELINE_START && r.date <= BASELINE_END)
-  const experimentRows = rows.filter(r => r.date >= KICKOFF_DATE && r.date <= END_DATE)
-  const latestRow = experimentRows[experimentRows.length - 1] || null
+function buildMessage({ enrolled, paused, now, testUserExcluded = true }) {
   const state = phase(now)
-
-  const day = dayNumber(latestRow ? latestRow.date : now.toISOString().slice(0, 10))
-  const progressPct = Math.min(100, Math.round((day / TOTAL_DAYS) * 100))
+  const day = dayNumber(now.toISOString().slice(0, 10))
+  const progressPct = state === 'before' ? 0 : Math.min(100, Math.round((day / E1_TOTAL_DAYS) * 100))
   const filled = Math.round(progressPct / 10)
   const bar = '█'.repeat(filled) + '░'.repeat(10 - filled)
 
   let msg = state === 'ended'
-    ? `🏁 *Vetree Synthesis Experiment (run 2) — ended ${END_DATE}*\n`
+    ? `🏁 *Vetree Synthesis E1 (auto-run vs button) — ended ${E1_END}*\n`
     : state === 'before'
-      ? `🧪 *Vetree Synthesis Experiment (run 2) — starts ${KICKOFF_DATE}*\n`
-      : `🧪 *Vetree Synthesis Experiment (run 2) — Day ${day}/${TOTAL_DAYS}*\n`
-  msg += `\`[${bar}] ${progressPct}%\`  ${KICKOFF_DATE} → ${END_DATE}\n`
+      ? `🧪 *Vetree Synthesis E1 (auto-run vs button) — starts ${E1_START}*\n`
+      : `🧪 *Vetree Synthesis E1 (auto-run vs button) — Day ${day}/${E1_TOTAL_DAYS}*\n`
+  msg += `\`[${bar}] ${progressPct}%\`  ${E1_START} → ${E1_END}\n`
   msg += `━━━━━━━━━━━━━━━\n`
-
-  if (!latestRow) {
-    msg += `_No run-2 snapshot yet — aggregate cron runs at 02:00 UTC_\n`
-  } else {
-    // registered_mau was 0 in snapshots before migration 025 — only average populated rows
-    const baselineMedian = avg(baselineRows, 'median_session_duration_seconds')
-    const baselineRegisteredMau = avg(baselineRows.filter(r => (r.registered_mau || 0) > 0), 'registered_mau')
-    const baselineMau = avg(baselineRows, 'mau')
-    const baselineDauMau = baselineMau > 0 ? (avg(baselineRows, 'dau') / baselineMau) * 100 : 0
-
-    const todayMedian = latestRow.median_session_duration_seconds ?? null
-    const todayRegisteredMau = latestRow.registered_mau ?? null
-    const todayDauMau = (latestRow.dau && latestRow.mau && latestRow.mau > 0)
-      ? (latestRow.dau / latestRow.mau) * 100
-      : null
-
-    const medianDelta = todayMedian !== null ? delta(todayMedian, baselineMedian) : null
-    const mauDelta = todayRegisteredMau !== null ? delta(todayRegisteredMau, baselineRegisteredMau) : null
-    const dauMauDelta = todayDauMau !== null ? delta(todayDauMau, baselineDauMau) : null
-
-    msg += `*📊 Latest snapshot: ${latestRow.date}*\n\n`
-
-    msg += `${verdictEmoji(medianDelta)} *Session depth:*  `
-    msg += `${fmtSec(todayMedian)}  _(baseline ${fmtSec(baselineMedian)},_ ${fmtDelta(medianDelta)}_)_\n`
-
-    msg += `${verdictEmoji(null)} *Synthesis engaged:*  `
-    msg += `${engagedTotal ?? '— (count failed)'} run-2 total  _(new metric${testUserExcluded ? '' : '; test account not excluded — its id could not be found'})_\n`
-
-    msg += `${verdictEmoji(mauDelta)} *Registered MAU:*  `
-    msg += `${todayRegisteredMau ?? '—'}  _(baseline ${Math.round(baselineRegisteredMau)},_ ${fmtDelta(mauDelta)}_)_\n`
-
-    msg += `${verdictEmoji(dauMauDelta)} *DAU/MAU:*  `
-    msg += `${todayDauMau !== null ? todayDauMau.toFixed(1) + '%' : '—'}  _(baseline ${baselineDauMau.toFixed(1)}%,_ ${fmtDelta(dauMauDelta)}_)_\n`
-
-    const warmupUntil = new Date(utcMidnight(KICKOFF_DATE) + WARMUP_DAYS * DAY_MS).toISOString().slice(0, 10)
-    if (latestRow.date < warmupUntil) {
-      msg += `_Session, MAU and DAU/MAU are rolling windows that still include days before kickoff until ${warmupUntil}._\n`
-    }
+  if (paused === true) msg += `⏸️ *Auto-run is PAUSED* (synthesis_autorun off) — no new enrollments\n`
+  if (paused === null) msg += `⚠️ Could not read the pause switch\n`
+  if (state !== 'before') {
+    msg += enrolled
+      ? `Typed searches enrolled (humans): *${enrolled.auto}* auto-run · *${enrolled.button}* button\n`
+      : `Typed searches enrolled: — (count failed)\n`
+    msg += `_Descriptive only: results and the harm check are on the dashboard${testUserExcluded ? '' : '; test account not excluded — its id could not be found'}._\n`
   }
-
   msg += `━━━━━━━━━━━━━━━\n`
-  msg += `<https://vetree.app/admin/campaign|View campaign dashboard →>`
+  msg += `<https://vetree.app/admin/campaign|View experiment dashboard →>`
   return { msg, day, state }
 }
 
@@ -180,30 +123,36 @@ async function sendDailyReminder() {
   })
 
   try {
-    const { data: rows, error } = await supabase
-      .from('analytics_daily_snapshot')
-      .select('date, dau, mau, registered_mau, median_session_duration_seconds')
-      .gte('date', BASELINE_START)
-      .order('date', { ascending: true })
-
-    if (error) throw new Error(`Supabase error: ${error.message}`)
-
     const testUserId = await resolveTestUserId(supabase, process.env)
 
-    // Run-2 human engagement from raw events, as lib/analytics/synthesisEvents.ts counts it
-    const { count, error: countError } = await supabase.from('analytics_events')
-      .select('id', { count: 'exact', head: true })
-      .eq('event_name', 'synthesis_engaged')
-      .is('bot_name', null)
-      .is('traffic_class', null)
-      .or(excludedUsersOrFilter(testUserId))
-      .gte('created_at', `${KICKOFF_DATE}T00:00:00Z`)
-      .lt('created_at', new Date(utcMidnight(END_DATE) + DAY_MS).toISOString())
-    if (countError) console.error('synthesis_engaged count failed:', countError.message)
+    // Enrolled typed searches per arm, as /admin/campaign counts them (humans: no crawler, not admin / test, signed in
+    // or not a likely-automated signed-out visitor; each search once, well-formed rows only)
+    let countError = null
+    const rows = []
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supabase.from('analytics_events')
+        .select('event_name, created_at, detail')
+        .in('event_name', ['synthesis_eligible', 'synthesis_unenrolled'])
+        .is('bot_name', null)
+        .or(excludedUsersOrFilter(testUserId))
+        .or('traffic_class.is.null,user_id.not.is.null')
+        .gte('created_at', `${E1_START}T00:00:00Z`)
+        // withdrawals may land up to 30 minutes after the window, as on the dashboard; enrollments are cut at the end
+        .lt('created_at', new Date(utcMidnight(E1_END) + DAY_MS + 30 * 60 * 1000).toISOString())
+        .order('created_at', { ascending: true }).order('id', { ascending: true })
+        .range(from, from + 999)
+      if (error) { countError = error; break }
+      rows.push(...(data || []))
+      if (!data || data.length < 1000) break
+    }
+    const flagRes = await supabase.from('feature_flags').select('enabled').eq('flag_name', 'synthesis_autorun').maybeSingle()
+    if (countError) console.error('E1 enrollment count failed:', countError.message)
+    if (flagRes.error) console.error('synthesis_autorun read failed:', flagRes.error.message)
 
     const { msg, day, state } = buildMessage({
-      rows: rows || [],
-      engagedTotal: countError ? null : (count ?? 0),
+      enrolled: countError ? null : enrolledPerArm(rows.filter(r =>
+        r.event_name === 'synthesis_unenrolled' || Date.parse(r.created_at) < utcMidnight(E1_END) + DAY_MS)),
+      paused: flagRes.error ? null : flagRes.data?.enabled !== true,
       now: new Date(),
       testUserExcluded: Boolean(testUserId),
     })
@@ -216,14 +165,14 @@ async function sendDailyReminder() {
 
     if (!response.ok) throw new Error(`Slack webhook failed: ${response.statusText}`)
 
-    console.log(`✅ Reminder sent — ${state === 'running' ? `Day ${day}/${TOTAL_DAYS}` : state}`)
-    if (countError) process.exit(1)  // sent, but the run is red: the engaged count failed
+    console.log(`✅ Reminder sent — ${state === 'running' ? `Day ${day}/${E1_TOTAL_DAYS}` : state}`)
+    if (countError || flagRes.error) process.exit(1)  // sent, but the run is red: a read failed
   } catch (err) {
     console.error('❌ Error sending daily reminder:', err)
     process.exit(1)
   }
 }
 
-module.exports = { KICKOFF_DATE, END_DATE, TOTAL_DAYS, BASELINE_START, BASELINE_END, dayNumber, phase, buildMessage, excludedUsersOrFilter, resolveTestUserId }
+module.exports = { E1_START, E1_END, E1_TOTAL_DAYS, dayNumber, phase, buildMessage, enrolledPerArm, excludedUsersOrFilter, resolveTestUserId }
 
 if (require.main === module) sendDailyReminder()

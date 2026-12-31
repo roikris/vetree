@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { getEvidenceBadge } from '@/lib/utils/evidenceBadge'
 import { SEARCH_CHIPS, chipHref } from '@/lib/search/chips'
 import { CookieSettingsButton } from '@/components/consent/TrackingConsent'
+import { TypedSearchMarker } from '@/components/home/TypedSearchMarker'
 
 const SPECIALTIES: [string, string][] = [
   ['Anesthesia', '#B49AE8'], ['Behavior', '#A6B0C0'], ['Cardiology', '#E88A92'],
@@ -156,6 +157,7 @@ export function LandingPage({ exampleArticle, articleCountLabel }: LandingPagePr
             {/* Search straight from the landing page — a plain GET form, so it works without JS and
                 runs on submit (Enter / button), same as the Stream's search; the feed logs it. */}
             <form action="/" method="get" role="search" data-testid="landing-search" className="focus-within:ring-2 focus-within:ring-[var(--al-accent)]" style={{ display: 'flex', alignItems: 'center', gap: 8, maxWidth: 500, marginBottom: 14, padding: '6px 6px 6px 16px', borderRadius: 12, background: 'var(--al-card3)', border: '1px solid rgba(var(--al-line), .18)' }}>
+              <TypedSearchMarker />
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--al-mut4)" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path strokeLinecap="round" d="M20 20l-3.5-3.5"/></svg>
               <input
                 type="search"
