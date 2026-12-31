@@ -1487,3 +1487,15 @@ Newest at the bottom. The same entries (latest few) appear in primer.md → Rece
 ### Session 20261229-1250-claude-0b0d · 2026-12-29 · Claude Code · backlog (handoff addendum)
 - The entry above was committed by hand before `unlock` (which publishes state itself); this addendum lets unlock append.
   Lesson: leave the state edits uncommitted and let `init.sh unlock` publish them. Next: lock synthesis-001.
+
+### Session 20261229-1303-claude-5b23 · 2026-12-29 → 12-31 · Claude Code · synthesis-001 (merged; run 2 closed, E1 live from 2027-01-01)
+- Goal: Roi — "yes to both, go with E1" (3 agreed changes + experiment E1 in one PR); then "1/1/2027, and we need to decommission the ended synthesis trial"; "merge".
+- Completed: #176 — chip arrivals get the Synthesize button; clickable citations; server events with search_id/arm/trigger/attempt_id/traffic_class; synthesis_seen replaces engaged; E1 (auto-run vs button per browser, typed searches only, 2027-01-01 → 07-01, ?e1= attribution, withdrawal event); pause flag synthesis_autorun (migration 097); /admin/campaign rebuilt (E1 table, harm stop, toggle, frozen run 2); run 2 decommissioned (helpers, insights line, synthesis_engaged count -> 0, run_recorded).
+- Start state: main eb2e3bf; lock taken for synthesis-001.
+- Verification: 260 unit tests incl. rendered panel tests counting paid requests and a route-level pause test; build; PR checks green; 097 applied on Roi's yes, flag read back true; merged 9edc5f4 on Roi's word; post-deploy health check success.
+- Review: Codex · tier 2 high · plan 3 rounds + D13 consultation (Roi chose Codex's merged design) · code rounds 1-3 (6/3/1 BLOCKING, fixed) + delta rounds 4-5 BLOCKING: none.
+- Commits / PR: #176 squash-merged 9edc5f4. Branch feat/synthesis-001-e1 not deleted.
+- Pending Roi approvals: E1 day-1 browser check (synthesis-002); compute upgrade; Admin digest dry run (sec-005); growth-007 panel look.
+- Known risks / unresolved: result opened in a new tab before hydration is untagged (non-differential, documented); two tests Codex wants stronger (synthesis-002); CI runs Node 20 — a dynamic import() bypassed a test stub there but not locally.
+- Lesson: Node 20 in CI and Node 24 locally treat tsx dynamic import() differently — prefer static imports in routes under test.
+- Next best step: synthesis-002 on 2027-01-01, then analytics-006.
