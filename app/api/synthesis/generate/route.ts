@@ -186,7 +186,6 @@ export async function POST(request: NextRequest) {
         const runAt = await recordEvent('synthesis_run')
 
         return NextResponse.json({
-          run_recorded: runAt !== null,
           run_at: runAt,
           synthesis_html: cached.synthesis_html,
           article_ids: cached.article_ids,
@@ -420,7 +419,6 @@ Synthesize the evidence for this veterinary clinical topic.`
     const runAt = await recordEvent('synthesis_run')
 
     return NextResponse.json({
-      run_recorded: runAt !== null,
       run_at: runAt,
       synthesis_html: synthesisHtml,
       article_ids: articlesForSynthesis.map((a: any) => a.id),

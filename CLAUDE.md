@@ -577,7 +577,10 @@ Run 2 of the auto-run experiment (2026-09-29 → 12-27) closed **inconclusive on
 `docs/experiments/synthesis-run2.md` (findings, both agents' reviews, the 3 agreed changes, the E1 design). Rules:
 - **Chip arrivals never auto-run** (`via=chip`, `searchVia()`): they get the "Synthesize the evidence" button. Neither do
   automated browsers. `?synthesize=true` and `/synthesis/[query]` are explicit requests (trigger `explicit`).
-- **E1 = auto-run vs button per browser on TYPED searches, 26 weeks, descriptive** (`E1_START`/`E1_END` in
+- **Run 2 is decommissioned** (Roi, 2026-12-31): its window helpers, its Friday-insights status line, the
+  `synthesis_engaged` snapshot count (column kept, written 0) and `run_recorded` are gone; only the frozen summary on
+  /admin/campaign remains.
+- **E1 = auto-run vs button per browser on TYPED searches, 2027-01-01 → 2027-07-01, descriptive** (`E1_START`/`E1_END` in
   `lib/synthesis/experiment.ts`, copied in the Slack reminder; logic in `lib/synthesis/e1.ts`). Outside the window typed
   searches auto-run as in run 2. Enrollment needs the one-use typed-search marker (search box Enter, landing form —
   `markTypedSearch`), bound to the page load that set it; chips, direct URLs, reloads, back / forward and filter clicks

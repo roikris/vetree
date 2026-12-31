@@ -111,7 +111,8 @@ run only if a pilot week recruits 15+ vets). **Roi chose E1 (2026-12-29).**
   (descriptive): all enrolled searches, served, seen, citation clicks.
 - **Humans only:** no crawler, not admin / test, and signed in or not a likely-automated signed-out visitor. The same
   filter applies to enrollments and outcomes.
-- **Duration:** fixed 26 weeks (182 days from `E1_START`, `lib/synthesis/experiment.ts`). Descriptive: no winner is
+- **Duration:** fixed 26 weeks: 2027-01-01 → 2027-07-01 inclusive (182 days, `E1_START` / `E1_END` in
+  `lib/synthesis/experiment.ts`; start date Roi, 2026-12-31). Descriptive: no winner is
   declared. Below 10 browsers in either arm: counts only, and the default decision is the button, the cheaper arm. If
   the interval crosses zero at the end, keep the button.
 - **Harm stop:** over the trailing 28 days, if ≥ 20 distinct requests (attempt ids) and > 25% of them ended in a failure,

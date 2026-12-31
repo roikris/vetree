@@ -120,12 +120,10 @@ export async function POST(request: NextRequest) {
       .slice(0, 10)
       .map(([query, count]) => ({ query, count }))
 
-    // Synthesis runs (served, cache hit or miss) and engaged (a displayed synthesis scrolled into
-    // view) — analytics_events, humans only (lib/analytics/synthesisEvents.ts). Throws on error.
-    const [synthesisRuns, synthesisEngaged] = await Promise.all([
-      countSynthesisEvents(supabase, 'synthesis_run', sevenDaysAgo),
-      countSynthesisEvents(supabase, 'synthesis_engaged', sevenDaysAgo),
-    ])
+    // Synthesis runs (served, cache hit or miss) — analytics_events, humans only (lib/analytics/synthesisEvents.ts).
+    // Throws on error. synthesis_engaged (run 2) is retired: the snapshot column keeps its old values and gets 0 from
+    // now on; E1's "seen" lives on /admin/campaign.
+    const synthesisRuns = await countSynthesisEvents(supabase, 'synthesis_run', sevenDaysAgo)
 
     const { count: synthesisHelpful, error: synthHelpErr } = await supabase
       .from('synthesis_feedback')
@@ -241,7 +239,7 @@ export async function POST(request: NextRequest) {
       zero_result_searches: zeroResults.length,
       zero_result_rate: zeroResultRate,
       synthesis_runs: synthesisRuns || 0,
-      synthesis_engaged: synthesisEngaged || 0,
+      synthesis_engaged: 0,   // retired with run 2 (synthesis-001)
       synthesis_helpful: synthesisHelpful || 0,
       synthesis_not_relevant: synthesisNotRelevant || 0,
       articles_saved: articlesSaved || 0,

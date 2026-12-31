@@ -9,7 +9,7 @@ import { excludedUsersOrFilter } from '@/lib/analytics-excluded-ids'
 import { searchDemand, SEARCH_CUTOVER_NOTE } from '@/lib/analytics/searchFilters'
 import { scrubIdentifiers } from '@/lib/analytics/scrubIdentifiers'
 import { CLAUDE_MODEL, NO_UPFRONT_THINKING, responseText } from '@/lib/ai/model'
-import { EXPERIMENT_KICKOFF_DATE, EXPERIMENT_END_DATE, EXPERIMENT_TOTAL_DAYS, experimentDayNumber, experimentPhase } from '@/lib/synthesis/experiment'
+import { E1_START, E1_END, E1_TOTAL_DAYS, e1DayNumber, e1Phase } from '@/lib/synthesis/experiment'
 
 export async function POST(request: NextRequest) {
   try {
@@ -452,12 +452,12 @@ ${JSON.stringify(insightsData, null, 2)}`
     console.log('[insights] Generating full metrics report...')
     const currentDate = new Date().toISOString().split('T')[0]
     // Computed here, copied verbatim by the model — it used to guess the day ("Day 117/90")
-    const phase = experimentPhase(new Date())
+    const phase = e1Phase(new Date())
     const campaignStatus = phase === 'before'
-      ? `synthesis experiment run 2 starts ${EXPERIMENT_KICKOFF_DATE}`
+      ? `synthesis experiment E1 (auto-run vs button) starts ${E1_START}`
       : phase === 'ended'
-        ? `synthesis experiment run 2 ended ${EXPERIMENT_END_DATE}`
-        : `synthesis experiment run 2 — Day ${experimentDayNumber(currentDate)}/${EXPERIMENT_TOTAL_DAYS} (${EXPERIMENT_KICKOFF_DATE} → ${EXPERIMENT_END_DATE})`
+        ? `synthesis experiment E1 ended ${E1_END}`
+        : `synthesis experiment E1 (auto-run vs button) — Day ${e1DayNumber(currentDate)}/${E1_TOTAL_DAYS} (${E1_START} → ${E1_END})`
 
     const reportResponse = await anthropic.messages.create({
       ...NO_UPFRONT_THINKING,

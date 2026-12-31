@@ -1,6 +1,6 @@
 name: Growth OS Daily Reminder
 
-# Daily Slack status of the synthesis auto-run experiment (run 2) — the /admin/campaign numbers
+# Daily Slack status of synthesis experiment E1 (auto-run vs button) — the /admin/campaign numbers
 
 on:
   schedule:

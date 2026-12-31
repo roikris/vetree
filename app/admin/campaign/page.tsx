@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { excludedUsersOrFilter } from '@/lib/analytics-excluded-ids'
 import { readAll } from '@/lib/analytics/readAll'
-import { EXPERIMENT_KICKOFF_DATE, EXPERIMENT_END_DATE, E1_START, E1_END, E1_TOTAL_DAYS, e1DayNumber, e1Phase } from '@/lib/synthesis/experiment'
+import { E1_START, E1_END, E1_TOTAL_DAYS, e1DayNumber, e1Phase } from '@/lib/synthesis/experiment'
 import { analyzeE1, enrolledSearches, secondaryCounts, harmSummary, E1_MIN_UNITS, E1_OUTCOME_MS, HARM_MIN_ATTEMPTS, HARM_MAX_RATE, type ArmStats, type E1Arm } from '@/lib/synthesis/e1'
 import { AutorunToggle } from './AutorunToggle'
 
@@ -14,6 +14,8 @@ export const dynamic = 'force-dynamic'
  */
 
 // Run 2, frozen at its end (2026-09-29 → 12-27; humans: no crawler, admin excluded) — docs/experiments/synthesis-run2.md
+const RUN2_START = '2026-09-29'
+const RUN2_END = '2026-12-27'
 const RUN2 = {
   attempts: 89, runs: 72, engaged: 12, engagedChipCrawlers: 11, insufficient: 11, clientErrors: 2,
   failedBlockedBusy: 0, feedbackVotes: 0, signedInUsers: 5, cacheRows: 38,
@@ -152,9 +154,9 @@ export default async function CampaignPage() {
       </section>
 
       <section className={card}>
-        <h2 className={h2}>Run 2 (concluded {EXPERIMENT_END_DATE})</h2>
+        <h2 className={h2}>Run 2 (concluded {RUN2_END})</h2>
         <p className="text-sm mb-3">
-          {EXPERIMENT_KICKOFF_DATE} → {EXPERIMENT_END_DATE}: <strong>inconclusive on value, cheap to run.</strong> The server
+          {RUN2_START} → {RUN2_END}: <strong>inconclusive on value, cheap to run.</strong> The server
           recorded {RUN2.runs} serves from {RUN2.attempts} requests after excluding crawlers and the admin — an upper bound,
           since server events had no traffic class then. {RUN2.signedInUsers} signed-in readers used it. No failures, blocks
           or busy timeouts were recorded. Of {RUN2.engaged} &ldquo;engaged&rdquo; events, {RUN2.engagedChipCrawlers} were

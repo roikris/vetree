@@ -3,8 +3,8 @@
 // tests/unit/experiment.test.ts keeps them in step). Run 2 (2026-09-29 → 2026-12-27) ended; its snapshot traffic
 // lights are retired (docs/experiments/synthesis-run2.md) — this reports E1's own counts, humans only.
 
-const E1_START = '2027-01-04'
-const E1_END = '2027-07-04'  // day 182, inclusive
+const E1_START = '2027-01-01'
+const E1_END = '2027-07-01'  // day 182, inclusive
 const E1_TOTAL_DAYS = 182
 // Excluded accounts, as lib/analytics-excluded-ids.ts: the admin, plus the smoke-test account
 // (TEST_USER_ID, or found from TEST_USER_EMAIL) — its ordinary production visits are recorded like anyone's

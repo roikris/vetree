@@ -1,21 +1,15 @@
 // lib/synthesis/experiment.ts + the daily Slack reminder (.github/workflows/scripts/growth-daily-reminder.js),
 // which copies its window — admin-002: the reminder once counted from run 1 ("Day 117/90"). Since synthesis-001 the
-// reminder reports experiment E1; run 2's helpers stay for history (insights route).
+// reminder reports experiment E1; run 2 is decommissioned.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  experimentDayNumber, experimentPhase, E1_START, E1_END, E1_TOTAL_DAYS, e1DayNumber, e1Phase,
+  E1_START, E1_END, E1_TOTAL_DAYS, e1DayNumber, e1Phase,
 } from '../../lib/synthesis/experiment'
 import reminder from '../../.github/workflows/scripts/growth-daily-reminder.js'
 
-test('run 2 day counter and phase are unchanged history: day 1 → 90, ended from 2026-12-28', () => {
-  assert.equal(experimentDayNumber('2026-09-29'), 1)
-  assert.equal(experimentDayNumber('2026-12-27'), 90)
-  assert.equal(experimentPhase(new Date('2026-12-27T23:59:59Z')), 'running')
-  assert.equal(experimentPhase(new Date('2026-12-28T00:00:00Z')), 'ended')
-})
-
-test('E1 window: 182 days inclusive, and the reminder uses the same window', () => {
+test('E1 window: 182 days inclusive from 2027-01-01, and the reminder uses the same window', () => {
+  assert.equal(E1_START, '2027-01-01')
   assert.equal((Date.parse(`${E1_END}T00:00:00Z`) - Date.parse(`${E1_START}T00:00:00Z`)) / 86400000 + 1, E1_TOTAL_DAYS)
   assert.equal(reminder.E1_START, E1_START)
   assert.equal(reminder.E1_END, E1_END)
