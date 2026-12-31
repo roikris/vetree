@@ -9,7 +9,7 @@ import { Window } from 'happy-dom'
 import {
   decideArrival, consumeTypedSearch, markTypedSearch, ensureUnit, readUnit, e1ArticleHref, citationsToMarkdown,
   citationNumber, synthesisRequestMeta, wilson, newcombeDiff, analyzeE1, harmSummary, E1_UNIT_KEY, E1_PENDING_KEY,
-  DOCUMENT_ID, enrolledSearches, secondaryCounts, type ArrivalInput, type ArrivalContext,
+  DOCUMENT_ID, enrolledSearches, enrollmentsBefore, secondaryCounts, type ArrivalInput, type ArrivalContext,
 } from '../../lib/synthesis/e1'
 import { sanitizeSynthesisDetail, isAcceptedSynthesisName } from '../../lib/analytics/synthesisDetail'
 import { E1_START } from '../../lib/synthesis/experiment'
@@ -80,6 +80,11 @@ test('typed marker: one use, this query only, a real navigation of this page loa
   landing(); assert.equal(consumeTypedSearch(s, 'feline hypertension', here({ navType: 'back_forward', firstInDocument: true }), 10), false)
   landing(); assert.equal(consumeTypedSearch(s, 'feline hypertension', here({ firstInDocument: false }), 10), false)
   landing(); assert.equal(consumeTypedSearch(s, 'feline hypertension', here({ navType: 'unknown', firstInDocument: true }), 10), false, 'no timing entry: not confirmed')
+  // the search box names its destination: a view switch before results mount is another address
+  markTypedSearch(s, 'renal', '/', true, 0, '/?search=renal')
+  assert.equal(consumeTypedSearch(s, 'renal', here({ here: '/?search=renal&view=list' }), 10), false)
+  markTypedSearch(s, 'renal', '/', true, 0, '/?search=renal')
+  assert.equal(consumeTypedSearch(s, 'renal', here({ here: '/?search=renal' }), 10), true)
   assert.equal(consumeTypedSearch(null, 'x', here()), false)
 })
 
@@ -474,4 +479,16 @@ test('rendered: a 2-character typed search (the landing form allows it) is never
   assert.equal(childSearchId, null)
   assert.equal(generateBodies.length, 0)
   await act(async () => { root.unmount() })
+})
+
+test('window end: enrollments compared as instants — microsecond timestamps at the cutoff are out, as in Slack', () => {
+  const cutoff = Date.parse('2027-07-02T00:00:00.000Z')
+  const rows = [
+    { event_name: 'synthesis_eligible', created_at: '2027-07-01T23:59:59.999+00:00' },
+    { event_name: 'synthesis_eligible', created_at: '2027-07-02T00:00:00.000123+00:00' },
+    { event_name: 'synthesis_unenrolled', created_at: '2027-07-01T12:00:00+00:00' },
+  ]
+  assert.deepEqual(enrollmentsBefore(rows, cutoff).map(r => r.created_at), ['2027-07-01T23:59:59.999+00:00'])
+  const slack = rows.filter(r => r.event_name === 'synthesis_eligible' && Date.parse(r.created_at) < cutoff)
+  assert.deepEqual(enrollmentsBefore(rows, cutoff), slack)
 })

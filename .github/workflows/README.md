@@ -79,9 +79,10 @@ nothing outside production.
 ### `growth-daily-reminder.yml` — Synthesis Experiment Daily Status
 **Schedule:** 03:00 UTC daily (06:00 Israel time in summer, 05:00 in winter)
 
-Posts the synthesis auto-run experiment's day (run 2, 2026-09-29 → 2026-12-27) and key numbers vs the
-pre-experiment baseline to Slack — the same window, baseline and day counter as `/admin/campaign`
-(`lib/synthesis/experiment.ts`; `tests/unit/experiment.test.ts` keeps the script's copy in step).
+Posts synthesis experiment E1's day (auto-run vs button, 2027-01-01 → 2027-07-01 inclusive, 182 days), the enrolled
+searches per arm and whether auto-run is paused (`synthesis_autorun`) to Slack — the same window and counting rules as
+`/admin/campaign` (`lib/synthesis/experiment.ts`, `lib/synthesis/e1.ts`; `tests/unit/experiment.test.ts` keeps the
+script's copy in step). Run 2 (2026-09-29 → 12-27) is decommissioned.
 
 ---
 

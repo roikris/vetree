@@ -184,7 +184,11 @@ export function SearchControls({
     try {
       const shown = (new URLSearchParams(window.location.search).get('search') || '').trim()
       if (shown && shown === searchQuery.trim()) window.sessionStorage.removeItem(E1_PENDING_KEY)
-      else markTypedSearch(window.sessionStorage, searchQuery, currentAddress(window.location), true)
+      else {
+        // the address updateFilters will push (same construction), so only arriving there counts as this search
+        const to = `/?${buildSearchParams({ ...filtersRef.current, ...cleared(searchQuery), page: 1 })}`
+        markTypedSearch(window.sessionStorage, searchQuery, currentAddress(window.location), true, Date.now(), to)
+      }
     } catch { /* storage unavailable */ }
     updateFilters(cleared(searchQuery))
   }

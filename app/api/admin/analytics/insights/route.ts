@@ -95,6 +95,8 @@ export async function POST(request: NextRequest) {
       throw new Error(`Snapshot fetch failed: ${snapshotError.message}`)
     }
     console.log('[insights] Snapshot loaded:', snapshot?.date || 'none')
+    // synthesis_engaged was retired with run 2 (written 0 since): keep it out of the prompts, or a 0 reads as a fact
+    const snapshotForPrompt = snapshot ? Object.fromEntries(Object.entries(snapshot).filter(([k]) => k !== 'synthesis_engaged')) : snapshot
 
     // Load past insights to avoid repetition (last 3 runs)
     console.log('[insights] Loading past insights...')
@@ -333,7 +335,7 @@ RULES:
     const userPrompt = `Analyze these signals from the past 7 days and produce the strict FACTS / ONE INSIGHT / MAX TWO ACTIONS output defined in your system prompt.
 
 METRICS SNAPSHOT:
-${JSON.stringify(snapshot, null, 2)}
+${JSON.stringify(snapshotForPrompt, null, 2)}
 ${specificDataSection}
 TOP SIGNALS (sorted by severity):
 ${JSON.stringify(signals, null, 2)}
@@ -468,7 +470,7 @@ ${JSON.stringify(insightsData, null, 2)}`
         role: 'user',
         content: `Generate a complete status briefing from this data.
 
-SNAPSHOT: ${JSON.stringify(snapshot, null, 2)}
+SNAPSHOT: ${JSON.stringify(snapshotForPrompt, null, 2)}
 SIGNALS: ${JSON.stringify(signals?.slice(0, 10), null, 2)}
 INSIGHTS: ${JSON.stringify(finalInsights.insights, null, 2)}
 TOP ACTIONS: ${JSON.stringify(finalInsights.top_3_actions, null, 2)}

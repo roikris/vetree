@@ -78,11 +78,12 @@ export const DOCUMENT_ID: string = typeof window !== 'undefined' ? newUuid() : '
  */
 export function markTypedSearch(
   storage: StorageLike | null | undefined, query: string, from: string, sameDocument: boolean, now = Date.now(),
+  to: string | null = null,
 ): void {
   const q = query.trim()
   if (!q) return
   try {
-    storage?.setItem(E1_PENDING_KEY, JSON.stringify({ query: q, from, doc: sameDocument ? DOCUMENT_ID : null, at: now }))
+    storage?.setItem(E1_PENDING_KEY, JSON.stringify({ query: q, from, to, doc: sameDocument ? DOCUMENT_ID : null, at: now }))
   } catch { /* unavailable */ }
 }
 
@@ -98,6 +99,7 @@ export type ArrivalContext = { here: string; doc: string; navType: string; first
  * - set by the search box (in-app) → this same document — a reload or a new tab is another document;
  * - set by the landing form (full load) → this document was loaded by that navigation ('navigate', not a reload or
  *   back / forward) and this is its first results page.
+ * When the marker names its destination (`to`, the search box), the arrival must be that address.
  * Every results page consumes the marker on arrival (chips included), whatever the answer.
  */
 export function consumeTypedSearch(storage: StorageLike | null | undefined, query: string, ctx: ArrivalContext, now = Date.now()): boolean {
@@ -109,10 +111,17 @@ export function consumeTypedSearch(storage: StorageLike | null | undefined, quer
     const age = now - Number(v?.at)
     if (typeof v?.query !== 'string' || v.query !== query.trim()) return false
     if (typeof v?.from !== 'string' || v.from === ctx.here || !(age >= 0 && age <= E1_PENDING_MAX_MS)) return false
+    // The search box knows its destination: only that address counts (a view switch before results mount does not)
+    if (typeof v.to === 'string' && v.to !== ctx.here) return false
     return typeof v.doc === 'string' ? v.doc === ctx.doc : ctx.navType === 'navigate' && ctx.firstInDocument
   } catch {
     return false
   }
+}
+
+/** Enrollment rows before the window's end, compared as instants (ISO strings with microseconds do not sort right) */
+export function enrollmentsBefore<T extends { event_name: string; created_at: string }>(rows: T[], cutoffMs: number): T[] {
+  return rows.filter(r => r.event_name === 'synthesis_eligible' && Date.parse(r.created_at) < cutoffMs)
 }
 
 /** How this document was loaded (Navigation Timing); 'unknown' when the browser cannot say */

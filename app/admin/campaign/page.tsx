@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { excludedUsersOrFilter } from '@/lib/analytics-excluded-ids'
 import { readAll } from '@/lib/analytics/readAll'
 import { E1_START, E1_END, E1_TOTAL_DAYS, e1DayNumber, e1Phase } from '@/lib/synthesis/experiment'
-import { analyzeE1, enrolledSearches, secondaryCounts, harmSummary, E1_MIN_UNITS, E1_OUTCOME_MS, HARM_MIN_ATTEMPTS, HARM_MAX_RATE, type ArmStats, type E1Arm } from '@/lib/synthesis/e1'
+import { analyzeE1, enrolledSearches, enrollmentsBefore, secondaryCounts, harmSummary, E1_MIN_UNITS, E1_OUTCOME_MS, HARM_MIN_ATTEMPTS, HARM_MAX_RATE, type ArmStats, type E1Arm } from '@/lib/synthesis/e1'
 import { AutorunToggle } from './AutorunToggle'
 
 export const dynamic = 'force-dynamic'
@@ -64,7 +64,7 @@ export default async function CampaignPage() {
   if (capCount.error) throw new Error(`campaign daily-cap count failed: ${capCount.error.message}`)
 
   // Enrollments inside the window; withdrawals (paused at arrival) wherever they landed
-  const enrollRows = eligible.filter(r => r.event_name === 'synthesis_eligible' && r.created_at < e1To)
+  const enrollRows = enrollmentsBefore(eligible, Date.parse(e1To))
   const analysis = analyzeE1(enrollRows, views, eligible.filter(r => r.event_name === 'synthesis_unenrolled'))
   const harm = harmSummary(harmRows)
   const capHits = capCount.count ?? 0
