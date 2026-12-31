@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
+import { createClient as createServerSupabase } from '@/lib/supabase/server'   // static, like every other route
 import Anthropic from '@anthropic-ai/sdk'
 import { normalizeQuery } from '@/lib/utils/normalizeQuery'
 import * as Sentry from '@sentry/nextjs'
@@ -100,8 +101,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Get current user ID if authenticated
-    const { createClient } = await import('@/lib/supabase/server')
-    const userSupabase = await createClient()
+    const userSupabase = await createServerSupabase()
     const { data: { user } } = await userSupabase.auth.getUser()
     const userId = user?.id || null
 
